@@ -2,6 +2,7 @@ package vn.edu.vhu.ltdd.gugugaga.admin.ui;
 
 import android.content.Intent;
 import android.os.Bundle;
+import android.view.HapticFeedbackConstants;
 
 import androidx.activity.EdgeToEdge;
 import androidx.annotation.StringRes;
@@ -17,12 +18,12 @@ import com.google.android.material.bottomnavigation.BottomNavigationView;
 
 import vn.edu.vhu.ltdd.gugugaga.admin.R;
 import vn.edu.vhu.ltdd.gugugaga.admin.data.TokenStore;
-import vn.edu.vhu.ltdd.gugugaga.admin.ui.dangnhap.LoginActivity;
-import vn.edu.vhu.ltdd.gugugaga.admin.ui.donhang.DonHangFragment;
-import vn.edu.vhu.ltdd.gugugaga.admin.ui.lo.LoFragment;
-import vn.edu.vhu.ltdd.gugugaga.admin.ui.phananh.PhanAnhFragment;
-import vn.edu.vhu.ltdd.gugugaga.admin.ui.sanpham.SanPhamFragment;
-import vn.edu.vhu.ltdd.gugugaga.admin.ui.taikhoan.TaiKhoanFragment;
+import vn.edu.vhu.ltdd.gugugaga.admin.ui.login.LoginActivity;
+import vn.edu.vhu.ltdd.gugugaga.admin.ui.order.OrderListFragment;
+import vn.edu.vhu.ltdd.gugugaga.admin.ui.batch.BatchListFragment;
+import vn.edu.vhu.ltdd.gugugaga.admin.ui.issuereport.IssueReportListFragment;
+import vn.edu.vhu.ltdd.gugugaga.admin.ui.product.ProductListFragment;
+import vn.edu.vhu.ltdd.gugugaga.admin.ui.account.AccountFragment;
 
 /**
  * Một Activity chứa nhiều Fragment, chuyển tab bằng BottomNavigationView (Lab A8).
@@ -54,37 +55,44 @@ public class MainActivity extends AppCompatActivity {
         capNhatNutQuayLai();
 
         BottomNavigationView bottomNav = findViewById(R.id.bottomNav);
+        // R.id.main đã xử lý padding thanh hệ thống; tắt inset lặp để icon nằm chính giữa viên nổi.
+        ViewCompat.setOnApplyWindowInsetsListener(bottomNav, (v, insets) -> insets);
         bottomNav.setOnItemSelectedListener(item -> {
+            bottomNav.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK);
             int id = item.getItemId();
             // if-else thay cho switch: từ AGP 8, R.id không còn là hằng số (Lab A4, A8).
-            if (id == R.id.tab_san_pham) doiTab(new SanPhamFragment());
-            else if (id == R.id.tab_lo) doiTab(new LoFragment());
-            else if (id == R.id.tab_don_hang) doiTab(new DonHangFragment());
-            else if (id == R.id.tab_phan_anh) doiTab(new PhanAnhFragment());
-            else if (id == R.id.tab_tai_khoan) doiTab(new TaiKhoanFragment());
+            if (id == R.id.tab_products) doiTab(new ProductListFragment(), true);
+            else if (id == R.id.tab_batches) doiTab(new BatchListFragment(), true);
+            else if (id == R.id.tab_orders) doiTab(new OrderListFragment(), true);
+            else if (id == R.id.tab_issue_reports) doiTab(new IssueReportListFragment(), true);
+            else if (id == R.id.tab_accounts) doiTab(new AccountFragment(), true);
             return true; // true = tô sáng tab vừa chọn
         });
 
         // Chỉ nạp Fragment mặc định lần đầu; khi xoay, FragmentManager tự khôi phục (Lab A8).
         if (savedInstanceState == null) {
-            doiTab(new SanPhamFragment());
+            doiTab(new ProductListFragment(), false);
         }
     }
 
-    private void doiTab(Fragment f) {
+    private void doiTab(Fragment f, boolean coHieuUng) {
         FragmentManager fm = getSupportFragmentManager();
         // Đang ở màn hình chi tiết mà bấm tab khác: bỏ các màn hình chi tiết trước.
         fm.popBackStack(null, FragmentManager.POP_BACK_STACK_INCLUSIVE);
-        fm.beginTransaction()
-                .replace(R.id.fragmentContainer, f)
+        androidx.fragment.app.FragmentTransaction tx = fm.beginTransaction();
+        if (coHieuUng) {
+            tx.setCustomAnimations(R.anim.tab_enter, R.anim.tab_exit);
+        }
+        tx.replace(R.id.fragmentContainer, f)
                 .setReorderingAllowed(true)
                 .commit();
     }
 
-    /** Mở màn hình chi tiết/form: replace + addToBackStack (Lab A8). */
+    /** Mở màn hình chi tiết/form: replace + addToBackStack kèm hiệu ứng trượt mượt (Lab A8). */
     public void moManHinh(Fragment f) {
         getSupportFragmentManager()
                 .beginTransaction()
+                .setCustomAnimations(R.anim.screen_enter, R.anim.screen_exit, R.anim.screen_pop_enter, R.anim.screen_pop_exit)
                 .replace(R.id.fragmentContainer, f)
                 .setReorderingAllowed(true)
                 .addToBackStack(null)
@@ -99,7 +107,7 @@ public class MainActivity extends AppCompatActivity {
     private void capNhatNutQuayLai() {
         boolean coManHinhTruoc = getSupportFragmentManager().getBackStackEntryCount() > 0;
         if (coManHinhTruoc) {
-            toolbar.setNavigationIcon(R.drawable.ic_quay_lai);
+            toolbar.setNavigationIcon(R.drawable.ic_back);
             toolbar.setNavigationContentDescription(R.string.quay_lai);
         } else {
             toolbar.setNavigationIcon(null);
