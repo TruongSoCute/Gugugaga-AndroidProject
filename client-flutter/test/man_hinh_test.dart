@@ -277,9 +277,14 @@ void main() {
       expect(trang.ketQua, true);
     });
 
+
     testWidgets('phản ánh từ hành trình lô gửi kèm mã lô; nội dung quá ngắn bị chặn', (tester) async {
       await _dangNhapKhach();
-      final may = MayChuGia({'POST /bao-cao-vi-pham': (_) => traJson({'id': 1}, 201)});
+
+      final may = MayChuGia({
+        'POST /bao-cao-vi-pham': (_) => traJson({'id': 1}, 201),
+      });
+
       final trang = await _moQuaTrangChu<bool>(
         tester,
         PhanAnhScreen(
@@ -289,25 +294,48 @@ void main() {
           repository: PhanAnhRepository(may.api),
         ),
       );
+
       await tester.tap(find.byKey(const Key('oLoaiPhanAnh')));
       await tester.pumpAndSettle();
+
       await tester.tap(find.text('Nghi hàng giả').last);
       await tester.pumpAndSettle();
-      await tester.enterText(find.byKey(const Key('oNoiDungPhanAnh')), 'ngắn');
-      await tester.tap(find.byKey(const Key('nutGuiPhanAnh')));
+
+      await tester.enterText(
+        find.byKey(const Key('oNoiDungPhanAnh')),
+        'ngắn',
+      );
+
+      final nutGui = find.byKey(const Key('nutGuiPhanAnh'));
+
+      await tester.ensureVisible(nutGui);
       await tester.pumpAndSettle();
-      expect(find.text('Mô tả cụ thể hơn (ít nhất 10 ký tự)'), findsOneWidget);
+      await tester.tap(nutGui);
+      await tester.pumpAndSettle();
+
+      expect(
+        find.text('Mô tả cụ thể hơn (ít nhất 10 ký tự)'),
+        findsOneWidget,
+      );
       expect(may.daNhan, isEmpty);
 
-      await tester.enterText(find.byKey(const Key('oNoiDungPhanAnh')), 'Bao bì khác hẳn ảnh trên app');
-      await tester.tap(find.byKey(const Key('nutGuiPhanAnh')));
+      await tester.enterText(
+        find.byKey(const Key('oNoiDungPhanAnh')),
+        'Bao bì khác hẳn ảnh trên app',
+      );
+
+      await tester.ensureVisible(nutGui);
       await tester.pumpAndSettle();
+      await tester.tap(nutGui);
+      await tester.pumpAndSettle();
+
       expect(may.body('POST /bao-cao-vi-pham'), {
         'sanPhamId': 1,
         'loai': 'HANG_GIA',
         'noiDung': 'Bao bì khác hẳn ảnh trên app',
         'maTruyXuat': 'B056FB25CA6642785532',
       });
+
       expect(trang.ketQua, true);
     });
   });
