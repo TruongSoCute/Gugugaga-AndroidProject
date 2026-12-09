@@ -303,6 +303,12 @@
     <string name="loi_dia_chi_trong">Vui lòng nhập địa chỉ</string>
     <string name="hint_anh_co_so">Ảnh cơ sở sản xuất (URL hoặc chọn ảnh)</string>
     <string name="muc_chung_nhan_tuy_chon">Chứng nhận OCOP (tùy chọn)</string>
+    <string name="loai_cn_mac_dinh">OCOP</string>
+    <string name="them_chung_nhan">Thêm chứng nhận</string>
+    <string name="nhan_chung_nhan_da_them">%1$s · %2$s</string>
+    <string name="xoa_chung_nhan">Xóa chứng nhận %1$s</string>
+    <string name="loi_chung_nhan_trung">Loại và số hiệu chứng nhận đã có trong hồ sơ.</string>
+    <string name="loi_so_chung_nhan_toi_da">Mỗi hồ sơ được kèm tối đa %1$d chứng nhận.</string>
     <string name="hint_loai_cn">Loại chứng nhận (vd: OCOP)</string>
     <string name="hint_so_hieu_cn">Số hiệu chứng nhận</string>
     <string name="hint_ngay_cap">Ngày cấp (yyyy-MM-dd)</string>

@@ -190,6 +190,11 @@
                         android:textColor="?attr/colorPrimary"
                         android:textStyle="bold" />
 
+                    <com.google.android.material.chip.ChipGroup
+                        android:id="@+id/nhomChungNhan"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content" />
+
                     <com.google.android.material.textfield.TextInputLayout
                         android:id="@+id/tilLoaiCn"
                         style="@style/ONhapOcop"
@@ -203,7 +208,8 @@
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
                             android:inputType="text"
-                            android:text="OCOP" />
+                            android:maxLength="60"
+                            android:text="@string/loai_cn_mac_dinh" />
                     </com.google.android.material.textfield.TextInputLayout>
 
                     <com.google.android.material.textfield.TextInputLayout
@@ -218,7 +224,8 @@
                             android:id="@+id/edtSoHieuCn"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:inputType="text" />
+                            android:inputType="text"
+                            android:maxLength="80" />
                     </com.google.android.material.textfield.TextInputLayout>
 
                     <com.google.android.material.textfield.TextInputLayout
@@ -301,6 +308,14 @@
                         android:scaleType="centerCrop"
                         android:visibility="gone"
                         app:shapeAppearanceOverlay="@style/HinhAnhBoGoc" />
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/btnThemChungNhan"
+                        style="@style/NutPhuOcop"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="@dimen/khoang_sm"
+                        android:text="@string/them_chung_nhan" />
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
 
