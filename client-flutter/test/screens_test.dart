@@ -18,6 +18,7 @@ import 'package:ocop_client/models/order.dart';
 import 'package:ocop_client/models/user.dart';
 import 'package:ocop_client/screens/order_details_screen.dart';
 import 'package:ocop_client/screens/product_details_screen.dart';
+import 'package:ocop_client/screens/product_list_screen.dart';
 import 'package:ocop_client/screens/review_screen.dart';
 import 'package:ocop_client/screens/login_screen.dart';
 import 'package:ocop_client/screens/checkout_screen.dart';
@@ -294,13 +295,18 @@ void main() {
       await tester.tap(find.text('Nghi hàng giả').last);
       await tester.pumpAndSettle();
       await tester.enterText(find.byKey(const Key('oNoiDungPhanAnh')), 'ngắn');
-      await tester.tap(find.byKey(const Key('nutGuiPhanAnh')));
+      final nutGui = find.byKey(const Key('nutGuiPhanAnh'));
+      await tester.ensureVisible(nutGui);
+      await tester.pumpAndSettle();
+      await tester.tap(nutGui);
       await tester.pumpAndSettle();
       expect(find.text('Mô tả cụ thể hơn (ít nhất 10 ký tự)'), findsOneWidget);
       expect(may.daNhan, isEmpty);
 
       await tester.enterText(find.byKey(const Key('oNoiDungPhanAnh')), 'Bao bì khác hẳn ảnh trên app');
-      await tester.tap(find.byKey(const Key('nutGuiPhanAnh')));
+      await tester.ensureVisible(nutGui);
+      await tester.pumpAndSettle();
+      await tester.tap(nutGui);
       await tester.pumpAndSettle();
       expect(may.body('POST /bao-cao-vi-pham'), {
         'sanPhamId': 1,
@@ -310,6 +316,33 @@ void main() {
       });
       expect(trang.ketQua, true);
     });
+  });
+
+  testWidgets('danh sách sản phẩm thêm nhanh một món vào giỏ hiện có', (tester) async {
+    await _dangNhapKhach();
+    final may = FakeServer({
+      'GET /vung-nguyen-lieu': (_) => traJson([]),
+      'GET /san-pham': (_) => traJson({
+        'duLieu': [chiTietSanPhamMau],
+        'phanTrang': {'trang': 1, 'kichThuoc': 100, 'tong': 1},
+      }),
+      'GET /gio-hang': (_) => traJson(gioMau([1])),
+      'PUT /gio-hang/1': (_) => traJson(gioMau([2])),
+    });
+    await tester.pumpWidget(MaterialApp(
+      home: ProductListScreen(
+        repository: ProductRepository(may.api),
+        donHangRepository: OrderRepository(may.api),
+      ),
+    ));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byTooltip('Thêm Khô cá dứa 500 g vào giỏ'));
+    await tester.pumpAndSettle();
+
+    expect(may.body('PUT /gio-hang/1'), {'soLuong': 2});
+    expect(find.text('Xem giỏ'), findsOneWidget);
+    expect(find.byType(ProductDetailsScreen), findsNothing);
   });
 
   testWidgets('chi tiết sản phẩm: khách chưa đăng nhập bấm Thêm vào giỏ thì mở đăng nhập, xong quay lại thêm',

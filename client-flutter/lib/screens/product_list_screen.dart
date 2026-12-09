@@ -4,6 +4,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../data/api_client.dart';
+import '../data/auth_session.dart';
+import '../data/order_repository.dart';
 import '../data/product_repository.dart';
 import '../models/product.dart';
 import '../models/sourcing_region.dart';
@@ -13,15 +15,19 @@ import '../widgets/animations.dart';
 import '../widgets/theme_widgets.dart';
 import '../widgets/error_state.dart';
 import '../widgets/empty_state.dart';
+import '../widgets/dialogs.dart';
+import 'cart_screen.dart';
 import 'region_map_screen.dart';
 import 'product_details_screen.dart';
+import 'require_login.dart';
 
 /// Màn hình 1: duyệt sản phẩm OCOP đã được duyệt, lọc theo vùng và hạng sao.
 /// Thiết kế tối giản chuẩn Mobbin / 21st: không viền, thoáng rộng, chỉ hiện đúng thông tin cần thiết.
 class ProductListScreen extends StatefulWidget {
-  const ProductListScreen({super.key, this.repository});
+  const ProductListScreen({super.key, this.repository, this.donHangRepository});
 
   final ProductRepository? repository;
+  final OrderRepository? donHangRepository;
 
   @override
   State<ProductListScreen> createState() => _ProductListScreenState();
@@ -29,6 +35,8 @@ class ProductListScreen extends StatefulWidget {
 
 class _ProductListScreenState extends State<ProductListScreen> {
   late final ProductRepository _repo = widget.repository ?? ProductRepository(ApiClient());
+
+  late final OrderRepository _donRepo = widget.donHangRepository ?? OrderRepository(ApiClient.macDinh);
 
   static const _thoiGianChoGo = Duration(milliseconds: 400);
 
@@ -38,6 +46,7 @@ class _ProductListScreenState extends State<ProductListScreen> {
   String? _tuKhoa;
   Timer? _henGioTim;
   int _lanTai = 0;
+  int? _dangThemSanPhamId;
 
   bool _dangTai = true;
   String? _loi;
@@ -212,6 +221,28 @@ class _ProductListScreenState extends State<ProductListScreen> {
     _taiSanPham();
   }
 
+  Future<void> _themNhanhVaoGio(Product sp) async {
+    if (_dangThemSanPhamId != null) return;
+    setState(() => _dangThemSanPhamId = sp.id);
+    try {
+      if (!await canKhach(context, lyDo: 'Đăng nhập để thêm sản phẩm vào giỏ.') || !mounted) return;
+      final gio = await _donRepo.themVaoGio(sp.id, 1);
+      if (!mounted) return;
+      thongBao(
+        context,
+        'Đã thêm vào giỏ (trong giỏ: ${gio.soLuongCua(sp.id)}).',
+        action: SnackBarAction(
+          label: 'Xem giỏ',
+          onPressed: () => Navigator.push(context, MaterialPageRoute<void>(builder: (_) => const CartScreen())),
+        ),
+      );
+    } on ApiException catch (e) {
+      if (mounted) thongBao(context, e.thongDiepDayDu);
+    } finally {
+      if (mounted) setState(() => _dangThemSanPhamId = null);
+    }
+  }
+
   Future<void> _moBanDoVung() async {
     final chon = await Navigator.push<int>(
       context,
@@ -383,7 +414,18 @@ class _ProductListScreenState extends State<ProductListScreen> {
             childAspectRatio: 0.72,
           ),
           itemCount: ds.length,
-          itemBuilder: (context, i) => FadeIn(thuTu: i, child: _TheSanPham(sp: ds[i])),
+          itemBuilder: (context, i) {
+            final sp = ds[i];
+            return FadeIn(
+              thuTu: i,
+              child: _TheSanPham(
+                sp: sp,
+                hienNutGio: !AuthSession.laNhaCungCap,
+                dangThem: _dangThemSanPhamId == sp.id,
+                onThemVaoGio: _dangThemSanPhamId == null ? () => _themNhanhVaoGio(sp) : null,
+              ),
+            );
+          },
         ),
       ),
     );
@@ -391,9 +433,17 @@ class _ProductListScreenState extends State<ProductListScreen> {
 }
 
 class _TheSanPham extends StatelessWidget {
-  const _TheSanPham({required this.sp});
+  const _TheSanPham({
+    required this.sp,
+    required this.hienNutGio,
+    required this.dangThem,
+    this.onThemVaoGio,
+  });
 
   final Product sp;
+  final bool hienNutGio;
+  final bool dangThem;
+  final VoidCallback? onThemVaoGio;
 
   @override
   Widget build(BuildContext context) {
@@ -445,6 +495,21 @@ class _TheSanPham extends StatelessWidget {
                               ),
                             ],
                           ),
+                        ),
+                      ),
+                    if (hienNutGio)
+                      Positioned(
+                        right: 4,
+                        bottom: 4,
+                        child: IconButton.filled(
+                          tooltip: 'Thêm ${sp.ten} vào giỏ',
+                          onPressed: onThemVaoGio,
+                          icon: dangThem
+                              ? const SizedBox.square(
+                                  dimension: 20,
+                                  child: CircularProgressIndicator(strokeWidth: 2),
+                                )
+                              : const Icon(Icons.add_shopping_cart_outlined),
                         ),
                       ),
                   ],
