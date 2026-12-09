@@ -103,6 +103,14 @@ flutter build apk --release --dart-define=API_BASE_URL=https://ocop-backend.onre
 
 APK nằm ở `build/app/outputs/flutter-apk/app-release.apk`.
 
+Để tạo APK riêng và nhỏ hơn cho từng kiến trúc CPU, chạy trong thư mục `client-flutter`:
+
+```bash
+flutter build apk --release --split-per-abi --dart-define=API_BASE_URL=https://ocop-backend.onrender.com
+```
+
+Trong `build/app/outputs/flutter-apk/`, chọn `app-arm64-v8a-release.apk` cho hầu hết điện thoại Android hiện nay, `app-armeabi-v7a-release.apk` cho máy ARM 32-bit hoặc `app-x86_64-release.apk` cho thiết bị x86-64.
+
 Khóa ký:
 - Khi chưa có khóa riêng, bản release tạm ký bằng khóa debug, vẫn cài được để demo.
 - Để ký bằng khóa của nhóm, tạo `android/key.properties` (không commit) với các trường `storeFile`, `storePassword`, `keyAlias`, `keyPassword`, giống app Admin.

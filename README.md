@@ -34,6 +34,8 @@ Mã nhóm: **gugugaga**. Tên app, package và TAG log đều chứa mã này.
 
 Cách chạy từng phần, tài khoản thử nghiệm và các bước deploy nằm trong README của từng thư mục. Danh sách API: [docs/development/API.md](docs/development/API.md).
 
+Xem [hướng dẫn build APK Client theo kiến trúc CPU](client-flutter/README.md#build-apk-release-để-nộp) nếu cần tệp cài đặt nhỏ hơn.
+
 ## Đóng góp, bảo mật, giấy phép
 
 - [Hướng dẫn đóng góp](.github/CONTRIBUTING.md) (bản đầy đủ: [docs/development/Contributing.md](docs/development/Contributing.md)); báo lỗi và đề xuất qua [Issues](https://github.com/TruongSoCute/Gugugaga-AndroidProject/issues/new/choose) theo mẫu.
