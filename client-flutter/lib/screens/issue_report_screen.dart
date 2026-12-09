@@ -191,34 +191,6 @@ class _IssueReportScreenState extends State<IssueReportScreen> {
   }
 
   Widget _theAnhMinhChung(ThemeData theme) {
-    final colorScheme = theme.colorScheme;
-
-    if (_khoAnhChuaSan) {
-      return Container(
-        padding: const EdgeInsets.all(14),
-        decoration: BoxDecoration(
-          color: colorScheme.surfaceContainerHighest,
-          borderRadius: BorderRadius.circular(14),
-        ),
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Icon(
-              Icons.info_outline,
-              color: colorScheme.onSurfaceVariant,
-            ),
-            const SizedBox(width: 10),
-            Expanded(
-              child: Text(
-                'Máy chủ chưa cấu hình lưu ảnh; bạn vẫn gửi được phản ánh không kèm ảnh.',
-                style: theme.textTheme.bodySmall,
-              ),
-            ),
-          ],
-        ),
-      );
-    }
-
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -253,33 +225,39 @@ class _IssueReportScreenState extends State<IssueReportScreen> {
           ),
           const SizedBox(height: 10),
         ],
-        OutlinedButton.icon(
-          onPressed: _dangTaiAnh || _dangGui ? null : _chonAnh,
-          style: OutlinedButton.styleFrom(
-            minimumSize: const Size.fromHeight(52),
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(14),
+        if (_khoAnhChuaSan)
+          Text(
+            'Máy chủ chưa cấu hình lưu ảnh; bạn vẫn gửi được phản ánh không kèm ảnh.',
+            style: theme.textTheme.bodySmall,
+          )
+        else
+          OutlinedButton.icon(
+            onPressed: _dangTaiAnh || _dangGui ? null : _chonAnh,
+            style: OutlinedButton.styleFrom(
+              minimumSize: const Size.fromHeight(52),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(14),
+              ),
+            ),
+            icon: _dangTaiAnh
+                ? const SizedBox(
+                    width: 18,
+                    height: 18,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  )
+                : Icon(
+                    _anh == null
+                        ? Icons.add_a_photo_outlined
+                        : Icons.edit_outlined,
+                  ),
+            label: Text(
+              _dangTaiAnh
+                  ? 'Đang tải ảnh...'
+                  : _anh == null
+                      ? 'Thêm ảnh minh chứng'
+                      : 'Thay đổi ảnh',
             ),
           ),
-          icon: _dangTaiAnh
-              ? const SizedBox(
-                  width: 18,
-                  height: 18,
-                  child: CircularProgressIndicator(strokeWidth: 2),
-                )
-              : Icon(
-                  _anh == null
-                      ? Icons.add_a_photo_outlined
-                      : Icons.edit_outlined,
-                ),
-          label: Text(
-            _dangTaiAnh
-                ? 'Đang tải ảnh...'
-                : _anh == null
-                    ? 'Thêm ảnh minh chứng'
-                    : 'Thay đổi ảnh',
-          ),
-        ),
       ],
     );
   }
