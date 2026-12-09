@@ -34,18 +34,11 @@ Mã nhóm: **gugugaga**. Tên app, package và TAG log đều chứa mã này.
 
 Cách chạy từng phần, tài khoản thử nghiệm và các bước deploy nằm trong README của từng thư mục. Danh sách API: [docs/development/API.md](docs/development/API.md).
 
+Xem [hướng dẫn build APK Client theo kiến trúc CPU](client-flutter/README.md#build-apk-release-để-nộp) nếu cần tệp cài đặt nhỏ hơn.
+
 ## Đóng góp, bảo mật, giấy phép
 
 - [Hướng dẫn đóng góp](.github/CONTRIBUTING.md) (bản đầy đủ: [docs/development/Contributing.md](docs/development/Contributing.md)); báo lỗi và đề xuất qua [Issues](https://github.com/TruongSoCute/Gugugaga-AndroidProject/issues/new/choose) theo mẫu.
 - [Quy tắc ứng xử](CODE_OF_CONDUCT.md).
 - [Chính sách bảo mật](SECURITY.md): báo lỗ hổng riêng tư, không mở issue công khai.
 - Mã nguồn phát hành theo [giấy phép MIT](LICENSE). Đây là đồ án học phần; quy định học phần về sao chép mã giữa các nhóm vẫn áp dụng cho sinh viên cùng học phần.
-- ## 🚀 Hướng dẫn Build APK (Optimized size)
-
-Dự án sử dụng cơ chế chia nhỏ APK theo kiến trúc chip (`--split-per-abi`) để tối ưu hóa dung lượng ứng dụng cho người dùng cuối.
-
-### Các bước thực hiện:
-
-1. Di chuyển vào thư mục ứng dụng Flutter:
-   ```bash
-   cd client-flutter
