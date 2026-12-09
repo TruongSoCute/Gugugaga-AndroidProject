@@ -30,11 +30,11 @@ Mỗi người nhận trọn một **miền nghiệp vụ**, từ backend tới 
 
 | Miền | Backend (`backend/src/domains/`) | App Admin (`ui/…`) | App Client (`screens/`) |
 | --- | --- | --- | --- |
-| Đơn hàng | `don-hang` | Danh sách đơn, chi tiết và xử lý trạng thái | Giỏ hàng, đặt đơn, theo dõi đơn |
-| Đánh giá và phản ánh | `danh-gia`, `phan-anh` | Xử lý phản ánh | Đánh giá kèm ảnh, báo hàng giả |
-| Báo cáo | `bao-cao` | Màn hình biểu đồ doanh số | — |
-| Lô và truy xuất | `truy-xuat` | Danh sách lô, tạo lô, thêm bước, hiển thị QR | Quét QR bằng camera |
-| Nhà cung cấp | `nha-cung-cap`, `tuong-tac` | Duyệt hồ sơ nhà cung cấp | Trang nhà cung cấp, theo dõi; hồ sơ và sản phẩm của nhà cung cấp |
+| Đơn hàng | `orders` | Danh sách đơn, chi tiết và xử lý trạng thái | Giỏ hàng, đặt đơn, theo dõi đơn |
+| Đánh giá và phản ánh | `reviews`, `issue-reports` | Xử lý phản ánh | Đánh giá kèm ảnh, báo hàng giả |
+| Báo cáo | `sales-reports` | Màn hình biểu đồ doanh số | — |
+| Lô và truy xuất | `traceability` | Danh sách lô, tạo lô, thêm bước, hiển thị QR | Quét QR bằng camera |
+| Nhà cung cấp | `suppliers`, `customer-interactions` | Duyệt hồ sơ nhà cung cấp | Trang nhà cung cấp, theo dõi; hồ sơ và sản phẩm của nhà cung cấp |
 
 Ghi tên người nhận việc vào bảng phân công của nhóm trước khi bắt đầu, để tránh hai người làm trùng.
 
@@ -66,9 +66,36 @@ Ghi tên người nhận việc vào bảng phân công của nhóm trước khi
    ```
 5. Mở Pull Request vào `main` trên GitHub. Mẫu PR (`.github/pull_request_template.md`) có sẵn danh sách kiểm tra; điền mô tả, cách kiểm tra và ảnh chụp màn hình nếu có giao diện. Nhờ ít nhất một thành viên khác xem, rồi mới merge. Báo lỗi và đề xuất dùng mẫu Issue; lỗ hổng bảo mật báo riêng theo [SECURITY.md](../../SECURITY.md).
 6. Merge vào `main` **không deploy**. `main` là nơi gộp code đang phát triển.
-7. Khi `main` đã ổn định, mở Pull Request **từ `main` vào `release`**. Workflow sẽ chạy toàn bộ test, deploy backend lên Render và tạo GitHub Release kèm APK hai app. Xem [Setup mục 8](Setup.md#8-phát-hành-tự-động-nhánh-release).
+7. Khi `main` đã ổn định, mở Pull Request **từ `main` vào `release`**. Nhánh `release` được bảo vệ: không ai sửa thẳng trên đó, không xóa được, chỉ chủ repo merge; PR từ nhánh khác `main` bị chặn. Sửa lỗi gấp cũng phải vào `main` trước. Workflow sẽ chạy toàn bộ test, deploy backend lên Render và tạo GitHub Release kèm APK hai app. Xem [Setup mục 8](Setup.md#8-phát-hành-tự-động-nhánh-release).
 
-Không commit trực tiếp lên `main`, trừ sửa tài liệu nhỏ đã được cả nhóm đồng ý.
+Không commit trực tiếp lên `main`: nhánh được bảo vệ bằng ruleset ([mục 4.1](#41-bảo-vệ-nhánh-main)), mọi thay đổi đi qua Pull Request.
+
+### 4.1. Bảo vệ nhánh `main`
+
+Mỗi Pull Request vào `main` tự chạy workflow [CI](../../.github/workflows/ci.yml) gồm 3 check `test-backend`, `test-admin`, `test-client`. Ruleset của `main` (chủ repo tạo ở *Settings → Rules → Rulesets → New branch ruleset*):
+
+| Mục | Chọn | Lý do |
+| --- | --- | --- |
+| Ruleset name, Enforcement | `Bảo vệ main`, *Active* | |
+| Bypass list | **Repository admin**, chế độ **For pull requests only** | GitHub không cho tự duyệt PR của chính mình, nên chủ repo cần quyền này để merge PR do mình mở; vẫn không đẩy thẳng được |
+| Target branches | *Include default branch* | |
+| Restrict deletions | ✓ | Không xóa nhầm `main` |
+| Block force pushes | ✓ | Không ghi đè lịch sử, giữ commit của từng người |
+| Require a pull request before merging | ✓ | Mọi thay đổi phải qua PR |
+| ↳ Required approvals | `1` | Mỗi PR cần một lượt duyệt |
+| ↳ **Require review from Code Owners** | ✓ | Lượt duyệt đó phải của chủ code trong [`.github/CODEOWNERS`](../../.github/CODEOWNERS) (chủ repo): mọi PR tự động gửi yêu cầu duyệt tới chủ repo và chỉ merge được khi chủ repo Approve |
+| ↳ Dismiss stale pull request approvals when new commits are pushed | ✓ | Sửa sau khi duyệt thì phải duyệt lại |
+| ↳ Require approval of the most recent reviewable push | ✓ | Người đẩy commit cuối không tự duyệt được |
+| ↳ Require conversation resolution before merging | ✓ | Góp ý trong PR phải được xử lý |
+| ↳ Allowed merge methods | Chỉ **Merge** | **Không dùng Squash**: squash gộp mọi commit của PR thành một, làm giảm số commit của từng người (học phần yêu cầu ≥ 15 commit/người) |
+| Require status checks to pass | ✓, thêm `test-backend`, `test-admin`, `test-client` (nguồn GitHub Actions) | Test đỏ thì không merge được |
+| ↳ Require branches to be up to date before merging | ✓ | PR phải được test cùng code mới nhất của `main` |
+| Require linear history | ✗ | Xung đột với cách merge bằng merge commit |
+| Require signed commits | ✗ | Thêm bước cài đặt khóa cho mọi người, chưa cần cho đồ án |
+
+Thêm trong *Settings → General → Pull Requests*: chỉ bật **Allow merge commits**, và bật **Automatically delete head branches** để nhánh tính năng tự xóa sau khi merge.
+
+**Quy trình duyệt:** thành viên mở PR → GitHub tự yêu cầu chủ repo duyệt (theo CODEOWNERS) → CI chạy 3 check → chủ repo xem *Files changed*, góp ý hoặc **Approve** → khi check xanh và đã Approve thì nút **Merge** mới bật. Muốn thêm người duyệt cho từng phần (ví dụ thành viên phụ trách app Client), thêm dòng vào `.github/CODEOWNERS`, ví dụ `/client-flutter/  @TruongSoCute @ten-github-thanh-vien`; người đó phải có quyền Write.
 
 ## 5. Thêm một chức năng xuyên suốt
 
@@ -92,8 +119,8 @@ Theo [Architecture](Architecture.md#cách-thêm-hoặc-sửa-chức-năng-backen
 ### 5.3. App Admin (Java/XML)
 
 1. `model/`: lớp dữ liệu khớp JSON, tiền dùng `int`/`long`.
-2. `data/ApiService.java`: khai báo endpoint. Thêm `data/<Ten>Repository.java` bọc `ApiService` và gọi qua `GoiApi` để có đủ các nhánh thành công / lỗi / hết phiên.
-3. `ui/<man-hinh>/`: Fragment + ViewModel (giữ danh sách khi xoay) + Adapter RecyclerView. Thể hiện đủ trạng thái đang tải / thành công / lỗi + nút *Thử lại* bằng `ui/chung/TrangThai`.
+2. `data/ApiService.java`: khai báo endpoint. Thêm `data/<Ten>Repository.java` bọc `ApiService` và gọi qua `ApiCall` để có đủ các nhánh thành công / lỗi / hết phiên.
+3. `ui/<man-hinh>/`: Fragment + ViewModel (giữ danh sách khi xoay) + Adapter RecyclerView. Thể hiện đủ trạng thái đang tải / thành công / lỗi + nút *Thử lại* bằng `ui/common/UiState`.
 4. Chuỗi hiển thị đặt trong `res/values/strings.xml`, không viết cứng trong layout.
 5. Dùng đúng kỹ thuật trong [Labs Android](Labs_Android.md).
 
@@ -117,7 +144,7 @@ Theo [Architecture](Architecture.md#cách-thêm-hoặc-sửa-chức-năng-backen
 | `admin-android/` | `.\gradlew.bat testDebugUnitTest lintDebug` | ArchUnit xanh, lint 0 lỗi |
 | `client-flutter/` | `flutter analyze` rồi `flutter test` | Không lỗi analyze; mọi test đạt |
 
-**Khi kiểm tra kiến trúc báo đỏ: sửa code cho đúng tầng.** Không nới quy tắc, không sửa `scripts/check-architecture.js`, `KienTrucTest.java`, `kien_truc_test.dart`, và không thêm ngoại lệ để vượt qua. Muốn đổi quy tắc thì cả nhóm phải thống nhất trước, rồi cập nhật cùng lúc [Architecture](Architecture.md) và file kiểm tra.
+**Khi kiểm tra kiến trúc báo đỏ: sửa code cho đúng tầng.** Không nới quy tắc, không sửa `scripts/check-architecture.js`, `ArchitectureTest.java`, `architecture_test.dart`, và không thêm ngoại lệ để vượt qua. Muốn đổi quy tắc thì cả nhóm phải thống nhất trước, rồi cập nhật cùng lúc [Architecture](Architecture.md) và file kiểm tra.
 
 ## 7. Bảo mật: những điều không được làm
 
