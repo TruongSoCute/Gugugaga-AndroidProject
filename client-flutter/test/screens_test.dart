@@ -5,43 +5,44 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ocop_client/data/api_client.dart';
-import 'package:ocop_client/data/cua_toi_repository.dart';
-import 'package:ocop_client/data/danh_gia_repository.dart';
-import 'package:ocop_client/data/don_hang_repository.dart';
-import 'package:ocop_client/data/phan_anh_repository.dart';
-import 'package:ocop_client/data/phien_dang_nhap.dart';
-import 'package:ocop_client/data/san_pham_repository.dart';
-import 'package:ocop_client/data/tai_khoan_repository.dart';
+import 'package:ocop_client/data/my_supplier_repository.dart';
+import 'package:ocop_client/data/review_repository.dart';
+import 'package:ocop_client/data/order_repository.dart';
+import 'package:ocop_client/data/issue_report_repository.dart';
+import 'package:ocop_client/data/auth_session.dart';
+import 'package:ocop_client/data/product_repository.dart';
+import 'package:ocop_client/data/account_repository.dart';
 import 'package:ocop_client/data/token_store.dart';
-import 'package:ocop_client/data/tuong_tac_repository.dart';
-import 'package:ocop_client/models/don_hang.dart';
-import 'package:ocop_client/models/nguoi_dung.dart';
-import 'package:ocop_client/screens/chi_tiet_don_screen.dart';
-import 'package:ocop_client/screens/chi_tiet_san_pham_screen.dart';
-import 'package:ocop_client/screens/danh_gia_screen.dart';
-import 'package:ocop_client/screens/dang_nhap_screen.dart';
-import 'package:ocop_client/screens/dat_hang_screen.dart';
-import 'package:ocop_client/screens/don_hang_screen.dart';
-import 'package:ocop_client/screens/gio_hang_screen.dart';
-import 'package:ocop_client/screens/ho_so_ncc_screen.dart';
-import 'package:ocop_client/screens/khung_chinh.dart';
-import 'package:ocop_client/screens/phan_anh_screen.dart';
-import 'package:ocop_client/screens/san_pham_cua_toi_screen.dart';
+import 'package:ocop_client/data/customer_interactions_repository.dart';
+import 'package:ocop_client/models/order.dart';
+import 'package:ocop_client/models/user.dart';
+import 'package:ocop_client/screens/order_details_screen.dart';
+import 'package:ocop_client/screens/product_details_screen.dart';
+import 'package:ocop_client/screens/product_list_screen.dart';
+import 'package:ocop_client/screens/review_screen.dart';
+import 'package:ocop_client/screens/login_screen.dart';
+import 'package:ocop_client/screens/checkout_screen.dart';
+import 'package:ocop_client/screens/orders_screen.dart';
+import 'package:ocop_client/screens/cart_screen.dart';
+import 'package:ocop_client/screens/supplier_profile_screen.dart';
+import 'package:ocop_client/screens/app_shell.dart';
+import 'package:ocop_client/screens/issue_report_screen.dart';
+import 'package:ocop_client/screens/my_products_screen.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-import 'may_chu_gia.dart';
+import 'fake_server.dart';
 
 /// Trang chủ giả có một nút mở màn hình cần thử và ghi lại kết quả Navigator trả về.
-class _TrangMo<T> extends StatefulWidget {
-  const _TrangMo(this.manHinh);
+class _TestPage<T> extends StatefulWidget {
+  const _TestPage(this.manHinh);
 
   final Widget manHinh;
 
   @override
-  State<_TrangMo<T>> createState() => _TrangMoState<T>();
+  State<_TestPage<T>> createState() => _TestPageState<T>();
 }
 
-class _TrangMoState<T> extends State<_TrangMo<T>> {
+class _TestPageState<T> extends State<_TestPage<T>> {
   Object? ketQua = 'chưa';
 
   @override
@@ -59,28 +60,28 @@ class _TrangMoState<T> extends State<_TrangMo<T>> {
       );
 }
 
-Future<_TrangMoState<T>> _moQuaTrangChu<T>(WidgetTester tester, Widget manHinh) async {
-  await tester.pumpWidget(MaterialApp(home: _TrangMo<T>(manHinh)));
+Future<_TestPageState<T>> _moQuaTrangChu<T>(WidgetTester tester, Widget manHinh) async {
+  await tester.pumpWidget(MaterialApp(home: _TestPage<T>(manHinh)));
   await tester.tap(find.text('Mở'));
   await tester.pumpAndSettle();
-  return tester.state<_TrangMoState<T>>(find.byType(_TrangMo<T>, skipOffstage: false));
+  return tester.state<_TestPageState<T>>(find.byType(_TestPage<T>, skipOffstage: false));
 }
 
 Future<void> _dangNhapKhach() async {
   SharedPreferences.setMockInitialValues({'token': 'tk', 'nguoiDung': jsonEncode(nguoiDungKhach)});
-  PhienDangNhap.dat(NguoiDung.fromJson(nguoiDungKhach));
+  AuthSession.dat(User.fromJson(nguoiDungKhach));
 }
 
 void main() {
   setUp(() {
     SharedPreferences.setMockInitialValues({});
-    PhienDangNhap.dat(null);
+    AuthSession.dat(null);
   });
 
   group('Đăng nhập', () {
     testWidgets('form chặn gửi khi email sai hoặc thiếu mật khẩu', (tester) async {
-      final may = MayChuGia({});
-      await tester.pumpWidget(MaterialApp(home: DangNhapScreen(repository: TaiKhoanRepository(may.api))));
+      final may = FakeServer({});
+      await tester.pumpWidget(MaterialApp(home: LoginScreen(repository: AccountRepository(may.api))));
       await tester.tap(find.byKey(const Key('nutDangNhap')));
       await tester.pump();
       expect(find.text('Vui lòng nhập email'), findsOneWidget);
@@ -93,38 +94,38 @@ void main() {
     });
 
     testWidgets('thành công thì lưu token và Navigator trả người dùng về màn hình gọi', (tester) async {
-      final may = MayChuGia({'POST /auth/dang-nhap': (_) => traJson({'token': 'tk-moi', 'nguoiDung': nguoiDungKhach})});
-      final trang = await _moQuaTrangChu<NguoiDung>(tester, DangNhapScreen(repository: TaiKhoanRepository(may.api)));
+      final may = FakeServer({'POST /auth/dang-nhap': (_) => traJson({'token': 'tk-moi', 'nguoiDung': nguoiDungKhach})});
+      final trang = await _moQuaTrangChu<User>(tester, LoginScreen(repository: AccountRepository(may.api)));
       await tester.enterText(find.byKey(const Key('oEmail')), 'khach1@ocop.example');
       await tester.enterText(find.byKey(const Key('oMatKhau')), 'Demo@12345');
       await tester.tap(find.byKey(const Key('nutDangNhap')));
       await tester.pumpAndSettle();
-      expect(trang.ketQua, isA<NguoiDung>().having((n) => n.email, 'email', 'khach1@ocop.example'));
+      expect(trang.ketQua, isA<User>().having((n) => n.email, 'email', 'khach1@ocop.example'));
       expect(await TokenStore.layToken(), 'tk-moi');
-      expect(PhienDangNhap.laKhach, isTrue);
+      expect(AuthSession.laKhach, isTrue);
     });
 
     testWidgets('sai mật khẩu hiện SnackBar và ở lại màn hình', (tester) async {
-      final may = MayChuGia({'POST /auth/dang-nhap': (_) => traLoi(401, 'SAI_DANG_NHAP', 'Email hoặc mật khẩu không đúng.')});
-      await tester.pumpWidget(MaterialApp(home: DangNhapScreen(repository: TaiKhoanRepository(may.api))));
+      final may = FakeServer({'POST /auth/dang-nhap': (_) => traLoi(401, 'SAI_DANG_NHAP', 'Email hoặc mật khẩu không đúng.')});
+      await tester.pumpWidget(MaterialApp(home: LoginScreen(repository: AccountRepository(may.api))));
       await tester.enterText(find.byKey(const Key('oEmail')), 'khach1@ocop.example');
       await tester.enterText(find.byKey(const Key('oMatKhau')), 'sai-mat-khau');
       await tester.tap(find.byKey(const Key('nutDangNhap')));
       await tester.pumpAndSettle();
       expect(find.text('Email hoặc mật khẩu không đúng.'), findsOneWidget);
-      expect(find.byType(DangNhapScreen), findsOneWidget);
+      expect(find.byType(LoginScreen), findsOneWidget);
     });
   });
 
   group('Giỏ hàng và đặt hàng', () {
     testWidgets('xóa có hộp thoại xác nhận, SnackBar Hoàn tác PUT lại số lượng cũ', (tester) async {
       await _dangNhapKhach();
-      final may = MayChuGia({
+      final may = FakeServer({
         'GET /gio-hang': (_) => traJson(gioMau([2, 1])),
         'DELETE /gio-hang/1': (_) => traJson(gioMau([0, 1])),
         'PUT /gio-hang/1': (_) => traJson(gioMau([2, 1])),
       });
-      await tester.pumpWidget(MaterialApp(home: GioHangScreen(repository: DonHangRepository(may.api))));
+      await tester.pumpWidget(MaterialApp(home: CartScreen(repository: OrderRepository(may.api))));
       expect(find.byType(CircularProgressIndicator), findsOneWidget);
       await tester.pumpAndSettle();
       expect(find.text('Khô cá dứa 500 g'), findsOneWidget);
@@ -153,12 +154,12 @@ void main() {
 
     testWidgets('form đặt hàng chặn gửi khi thiếu dữ liệu; hợp lệ thì pop trả đơn mới', (tester) async {
       await _dangNhapKhach();
-      final may = MayChuGia({
+      final may = FakeServer({
         'GET /don-hang/hinh-thuc-giao': (_) => traJson(hinhThucGiaoMau),
         'POST /don-hang': (_) => traJson(donMau(id: 77, trangThai: 'CHO_XAC_NHAN'), 201),
       });
-      final trang = await _moQuaTrangChu<DonHang>(
-          tester, DatHangScreen(tamTinh: 860000, repository: DonHangRepository(may.api)));
+      final trang = await _moQuaTrangChu<Order>(
+          tester, CheckoutScreen(tamTinh: 860000, repository: OrderRepository(may.api)));
       expect(find.text('0911000001'), findsOneWidget); // điền sẵn từ tài khoản
 
       await tester.ensureVisible(find.byKey(const Key('nutXacNhanDat')));
@@ -184,14 +185,14 @@ void main() {
       expect(body['hinhThucGiao'], 'NHANH');
       expect(body.containsKey('cacDong'), isFalse); // đặt cả giỏ
       expect(body.containsKey('tongTien'), isFalse); // tiền do backend tính
-      expect(trang.ketQua, isA<DonHang>().having((d) => d.id, 'id', 77));
+      expect(trang.ketQua, isA<Order>().having((d) => d.id, 'id', 77));
     });
   });
 
   group('Đơn hàng', () {
     testWidgets('danh sách đơn ListView.builder và lọc theo trạng thái', (tester) async {
       await _dangNhapKhach();
-      final may = MayChuGia({
+      final may = FakeServer({
         'GET /don-hang': (req) => traJson({
               'duLieu': [
                 {
@@ -203,7 +204,7 @@ void main() {
               'phanTrang': {'trang': 1, 'kichThuoc': 100, 'tong': 1},
             }),
       });
-      await tester.pumpWidget(MaterialApp(home: DonHangScreen(repository: DonHangRepository(may.api))));
+      await tester.pumpWidget(MaterialApp(home: OrdersScreen(repository: OrderRepository(may.api))));
       await tester.pumpAndSettle();
       expect(find.text('Đơn #45'), findsOneWidget);
       expect(find.text('Bánh tráng trộn hộp và 1 sản phẩm khác'), findsOneWidget);
@@ -216,7 +217,7 @@ void main() {
         (tester) async {
       await _dangNhapKhach();
       var trangThai = 'DA_GIAO';
-      final may = MayChuGia({
+      final may = FakeServer({
         'GET /don-hang/50': (_) => traJson(donMau(trangThai: trangThai)),
         'PATCH /don-hang/50/trang-thai': (req) {
           trangThai = (jsonDecode(req.body) as Map)['trangThai'] as String;
@@ -224,7 +225,7 @@ void main() {
         },
       });
       await tester.pumpWidget(
-          MaterialApp(home: ChiTietDonScreen(donHangId: 50, repository: DonHangRepository(may.api))));
+          MaterialApp(home: OrderDetailsScreen(donHangId: 50, repository: OrderRepository(may.api))));
       await tester.pumpAndSettle();
       expect(find.byKey(const Key('nutHuyDon')), findsNothing);
       expect(find.byKey(const Key('danhGia29')), findsNothing); // chưa nhận thì chưa đánh giá
@@ -241,12 +242,12 @@ void main() {
 
     testWidgets('đơn chờ xác nhận có nút Hủy kèm xác nhận', (tester) async {
       await _dangNhapKhach();
-      final may = MayChuGia({
+      final may = FakeServer({
         'GET /don-hang/50': (_) => traJson(donMau(trangThai: 'CHO_XAC_NHAN')),
         'PATCH /don-hang/50/trang-thai': (_) => traJson({}),
       });
       await tester.pumpWidget(
-          MaterialApp(home: ChiTietDonScreen(donHangId: 50, repository: DonHangRepository(may.api))));
+          MaterialApp(home: OrderDetailsScreen(donHangId: 50, repository: OrderRepository(may.api))));
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(const Key('nutHuyDon')));
       await tester.pumpAndSettle();
@@ -259,10 +260,10 @@ void main() {
   group('Đánh giá và phản ánh', () {
     testWidgets('đánh giá bắt buộc chọn sao, gửi đúng body và pop trả true', (tester) async {
       await _dangNhapKhach();
-      final may = MayChuGia({'POST /danh-gia': (_) => traJson({'id': 1}, 201)});
+      final may = FakeServer({'POST /danh-gia': (_) => traJson({'id': 1}, 201)});
       final trang = await _moQuaTrangChu<bool>(
         tester,
-        DanhGiaScreen(donHangId: 50, sanPhamId: 29, tenSanPham: 'Bánh tráng', repository: DanhGiaRepository(may.api)),
+        ReviewScreen(donHangId: 50, sanPhamId: 29, tenSanPham: 'Bánh tráng', repository: ReviewRepository(may.api)),
       );
       await tester.tap(find.byKey(const Key('nutGuiDanhGia')));
       await tester.pumpAndSettle();
@@ -277,72 +278,76 @@ void main() {
       expect(trang.ketQua, true);
     });
 
-
     testWidgets('phản ánh từ hành trình lô gửi kèm mã lô; nội dung quá ngắn bị chặn', (tester) async {
       await _dangNhapKhach();
-
-      final may = MayChuGia({
-        'POST /bao-cao-vi-pham': (_) => traJson({'id': 1}, 201),
-      });
-
+      final may = FakeServer({'POST /bao-cao-vi-pham': (_) => traJson({'id': 1}, 201)});
       final trang = await _moQuaTrangChu<bool>(
         tester,
-        PhanAnhScreen(
+        IssueReportScreen(
           sanPhamId: 1,
           tenSanPham: 'Khô cá dứa',
           maTruyXuat: 'B056FB25CA6642785532',
-          repository: PhanAnhRepository(may.api),
+          repository: IssueReportRepository(may.api),
         ),
       );
-
       await tester.tap(find.byKey(const Key('oLoaiPhanAnh')));
       await tester.pumpAndSettle();
-
       await tester.tap(find.text('Nghi hàng giả').last);
       await tester.pumpAndSettle();
-
-      await tester.enterText(
-        find.byKey(const Key('oNoiDungPhanAnh')),
-        'ngắn',
-      );
-
+      await tester.enterText(find.byKey(const Key('oNoiDungPhanAnh')), 'ngắn');
       final nutGui = find.byKey(const Key('nutGuiPhanAnh'));
-
       await tester.ensureVisible(nutGui);
       await tester.pumpAndSettle();
       await tester.tap(nutGui);
       await tester.pumpAndSettle();
-
-      expect(
-        find.text('Mô tả cụ thể hơn (ít nhất 10 ký tự)'),
-        findsOneWidget,
-      );
+      expect(find.text('Mô tả cụ thể hơn (ít nhất 10 ký tự)'), findsOneWidget);
       expect(may.daNhan, isEmpty);
 
-      await tester.enterText(
-        find.byKey(const Key('oNoiDungPhanAnh')),
-        'Bao bì khác hẳn ảnh trên app',
-      );
-
+      await tester.enterText(find.byKey(const Key('oNoiDungPhanAnh')), 'Bao bì khác hẳn ảnh trên app');
       await tester.ensureVisible(nutGui);
       await tester.pumpAndSettle();
       await tester.tap(nutGui);
       await tester.pumpAndSettle();
-
       expect(may.body('POST /bao-cao-vi-pham'), {
         'sanPhamId': 1,
         'loai': 'HANG_GIA',
         'noiDung': 'Bao bì khác hẳn ảnh trên app',
         'maTruyXuat': 'B056FB25CA6642785532',
       });
-
       expect(trang.ketQua, true);
     });
   });
 
+  testWidgets('danh sách sản phẩm thêm nhanh một món vào giỏ hiện có', (tester) async {
+    await _dangNhapKhach();
+    final may = FakeServer({
+      'GET /vung-nguyen-lieu': (_) => traJson([]),
+      'GET /san-pham': (_) => traJson({
+        'duLieu': [chiTietSanPhamMau],
+        'phanTrang': {'trang': 1, 'kichThuoc': 100, 'tong': 1},
+      }),
+      'GET /gio-hang': (_) => traJson(gioMau([1])),
+      'PUT /gio-hang/1': (_) => traJson(gioMau([2])),
+    });
+    await tester.pumpWidget(MaterialApp(
+      home: ProductListScreen(
+        repository: ProductRepository(may.api),
+        donHangRepository: OrderRepository(may.api),
+      ),
+    ));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byTooltip('Thêm Khô cá dứa 500 g vào giỏ'));
+    await tester.pumpAndSettle();
+
+    expect(may.body('PUT /gio-hang/1'), {'soLuong': 2});
+    expect(find.text('Xem giỏ'), findsOneWidget);
+    expect(find.byType(ProductDetailsScreen), findsNothing);
+  });
+
   testWidgets('chi tiết sản phẩm: khách chưa đăng nhập bấm Thêm vào giỏ thì mở đăng nhập, xong quay lại thêm',
       (tester) async {
-    final may = MayChuGia({
+    final may = FakeServer({
       'GET /san-pham/1': (_) => traJson(chiTietSanPhamMau),
       'GET /danh-gia': (_) => traJson(trangDanhGiaMau),
       'POST /auth/dang-nhap': (_) => traJson({'token': 'tk', 'nguoiDung': nguoiDungKhach}),
@@ -352,11 +357,11 @@ void main() {
     });
     ApiClient.macDinh = may.api; // màn hình đăng nhập mở từ chi tiết dùng ApiClient chung
     await tester.pumpWidget(MaterialApp(
-      home: ChiTietSanPhamScreen(
+      home: ProductDetailsScreen(
         sanPhamId: 1,
-        sanPhamRepository: SanPhamRepository(may.api),
-        donHangRepository: DonHangRepository(may.api),
-        tuongTacRepository: TuongTacRepository(may.api),
+        sanPhamRepository: ProductRepository(may.api),
+        donHangRepository: OrderRepository(may.api),
+        tuongTacRepository: CustomerInteractionsRepository(may.api),
       ),
     ));
     await tester.pumpAndSettle();
@@ -367,21 +372,21 @@ void main() {
 
     await tester.tap(find.byKey(const Key('nutThemVaoGio')));
     await tester.pumpAndSettle();
-    expect(find.byType(DangNhapScreen), findsOneWidget);
+    expect(find.byType(LoginScreen), findsOneWidget);
     await tester.enterText(find.byKey(const Key('oEmail')), 'khach1@ocop.example');
     await tester.enterText(find.byKey(const Key('oMatKhau')), 'Demo@12345');
     await tester.tap(find.byKey(const Key('nutDangNhap')));
     await tester.pumpAndSettle();
 
-    expect(find.byType(DangNhapScreen), findsNothing);
+    expect(find.byType(LoginScreen), findsNothing);
     expect(may.body('PUT /gio-hang/1'), {'soLuong': 3}); // 2 đang có + 1
     expect(find.textContaining('Đã thêm vào giỏ'), findsOneWidget);
   });
 
   group('Nhà cung cấp', () {
     testWidgets('chưa có hồ sơ (404 CHUA_CO_HO_SO) thì mời tạo hồ sơ', (tester) async {
-      final may = MayChuGia({'GET /cua-toi/nha-cung-cap': (_) => traLoi(404, 'CHUA_CO_HO_SO', 'Chưa có hồ sơ.')});
-      await tester.pumpWidget(MaterialApp(home: HoSoNccScreen(repository: CuaToiRepository(may.api))));
+      final may = FakeServer({'GET /cua-toi/nha-cung-cap': (_) => traLoi(404, 'CHUA_CO_HO_SO', 'Chưa có hồ sơ.')});
+      await tester.pumpWidget(MaterialApp(home: SupplierProfileScreen(repository: MySupplierRepository(may.api))));
       await tester.pumpAndSettle();
       expect(find.textContaining('Bạn chưa gửi hồ sơ'), findsOneWidget);
       expect(find.text('Tạo hồ sơ'), findsOneWidget);
@@ -389,23 +394,23 @@ void main() {
 
     testWidgets('hồ sơ bị từ chối hiện lý do và cho sửa; hồ sơ đã duyệt thì khóa sửa', (tester) async {
       var hoSo = Map<String, dynamic>.from(hoSoMau);
-      final may = MayChuGia({'GET /cua-toi/nha-cung-cap': (_) => traJson(hoSo)});
-      await tester.pumpWidget(MaterialApp(home: HoSoNccScreen(repository: CuaToiRepository(may.api))));
+      final may = FakeServer({'GET /cua-toi/nha-cung-cap': (_) => traJson(hoSo)});
+      await tester.pumpWidget(MaterialApp(home: SupplierProfileScreen(repository: MySupplierRepository(may.api))));
       await tester.pumpAndSettle();
       expect(find.text('Bị từ chối'), findsOneWidget);
       expect(find.textContaining('Ảnh chứng nhận mờ'), findsOneWidget);
       expect(find.byKey(const Key('nutSuaHoSo')), findsOneWidget);
 
       hoSo = {...hoSoMau, 'trangThaiDuyet': 'DA_DUYET', 'lyDoTuChoi': null};
-      await tester.pumpWidget(MaterialApp(home: HoSoNccScreen(key: UniqueKey(), repository: CuaToiRepository(may.api))));
+      await tester.pumpWidget(MaterialApp(home: SupplierProfileScreen(key: UniqueKey(), repository: MySupplierRepository(may.api))));
       await tester.pumpAndSettle();
       expect(find.text('Đã duyệt'), findsOneWidget);
       expect(find.byKey(const Key('nutSuaHoSo')), findsNothing);
     });
 
     testWidgets('sản phẩm của tôi: chip trạng thái, lý do từ chối, số lô, tồn kho', (tester) async {
-      final may = MayChuGia({'GET /cua-toi/san-pham': (_) => traJson(sanPhamCuaToiMau)});
-      await tester.pumpWidget(MaterialApp(home: SanPhamCuaToiScreen(repository: CuaToiRepository(may.api))));
+      final may = FakeServer({'GET /cua-toi/san-pham': (_) => traJson(sanPhamCuaToiMau)});
+      await tester.pumpWidget(MaterialApp(home: MyProductsScreen(repository: MySupplierRepository(may.api))));
       await tester.pumpAndSettle();
       expect(find.text('Đã duyệt'), findsOneWidget);
       expect(find.text('Bị từ chối'), findsOneWidget);
@@ -415,7 +420,7 @@ void main() {
   });
 
   group('Khung app theo vai trò', () {
-    Map<String, TuyenGia> tuyenChung() => {
+    Map<String, FakeRoute> tuyenChung() => {
           'GET /vung-nguyen-lieu': (_) => traJson([]),
           'GET /san-pham': (_) => traJson({'duLieu': [], 'phanTrang': {'trang': 1, 'kichThuoc': 100, 'tong': 0}}),
           'GET /gio-hang': (_) => traJson(gioMau([1])),
@@ -425,8 +430,8 @@ void main() {
         };
 
     testWidgets('khách vãng lai thấy tab Giỏ hàng nhưng được mời đăng nhập', (tester) async {
-      ApiClient.macDinh = MayChuGia(tuyenChung()).api;
-      await tester.pumpWidget(const MaterialApp(home: KhungChinh()));
+      ApiClient.macDinh = FakeServer(tuyenChung()).api;
+      await tester.pumpWidget(const MaterialApp(home: AppShell()));
       await tester.pumpAndSettle();
       expect(find.text('Giỏ hàng'), findsOneWidget);
       await tester.tap(find.text('Giỏ hàng'));
@@ -436,8 +441,8 @@ void main() {
 
     testWidgets('nhà cung cấp thấy bộ tab riêng, không có giỏ/đơn', (tester) async {
       SharedPreferences.setMockInitialValues({'token': 'tk', 'nguoiDung': jsonEncode(nguoiDungNcc)});
-      ApiClient.macDinh = MayChuGia({...tuyenChung(), 'GET /auth/toi': (_) => traJson(nguoiDungNcc)}).api;
-      await tester.pumpWidget(const MaterialApp(home: KhungChinh()));
+      ApiClient.macDinh = FakeServer({...tuyenChung(), 'GET /auth/toi': (_) => traJson(nguoiDungNcc)}).api;
+      await tester.pumpWidget(const MaterialApp(home: AppShell()));
       await tester.pumpAndSettle();
       expect(find.text('Hồ sơ'), findsOneWidget);
       expect(find.text('Giỏ hàng'), findsNothing);
@@ -446,18 +451,18 @@ void main() {
 
     testWidgets('token hết hạn (401 ở /auth/toi): xóa phiên và đưa về màn hình đăng nhập', (tester) async {
       SharedPreferences.setMockInitialValues({'token': 'het-han', 'nguoiDung': jsonEncode(nguoiDungKhach)});
-      ApiClient.macDinh = MayChuGia({
+      ApiClient.macDinh = FakeServer({
         ...tuyenChung(),
         'GET /auth/toi': (_) => traLoi(401, 'TOKEN_HET_HAN', 'Token hết hạn.'),
         'GET /gio-hang': (_) => traLoi(401, 'TOKEN_HET_HAN', 'Token hết hạn.'),
         'GET /don-hang': (_) => traLoi(401, 'TOKEN_HET_HAN', 'Token hết hạn.'),
       }).api;
-      await tester.pumpWidget(const MaterialApp(home: KhungChinh()));
+      await tester.pumpWidget(const MaterialApp(home: AppShell()));
       await tester.pumpAndSettle();
-      expect(find.byType(DangNhapScreen), findsOneWidget);
+      expect(find.byType(LoginScreen), findsOneWidget);
       expect(find.text('Phiên đăng nhập đã hết hạn.'), findsOneWidget);
       expect(await TokenStore.layToken(), isNull);
-      expect(PhienDangNhap.daDangNhap, isFalse);
+      expect(AuthSession.daDangNhap, isFalse);
     });
   });
 }

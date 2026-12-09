@@ -1,35 +1,35 @@
-
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../data/api_client.dart';
-import '../data/don_hang_repository.dart';
-import '../models/don_hang.dart';
-import '../utils/dinh_dang.dart';
-import '../widgets/anh_mang.dart';
-import '../widgets/chip_trang_thai.dart';
-import '../widgets/trang_thai_loi.dart';
-import '../widgets/trang_trong.dart';
-import 'chi_tiet_don_screen.dart';
+import '../data/order_repository.dart';
+import '../models/order.dart';
+import '../utils/formatting.dart';
+import '../widgets/network_image_view.dart';
+import '../widgets/status_chip.dart';
+import '../widgets/error_state.dart';
+import '../widgets/empty_state.dart';
+import 'order_details_screen.dart';
 
 /// Đơn hàng của tôi (GET /don-hang?trangThai=): ListView.builder, lọc theo trạng thái.
 /// Mở chi tiết và chờ kết quả: nếu đơn đổi trạng thái (hủy, đã nhận, đánh giá) thì tải lại.
-class DonHangScreen extends StatefulWidget {
-  const DonHangScreen({super.key, this.repository});
+class OrdersScreen extends StatefulWidget {
+  const OrdersScreen({super.key, this.repository});
 
-  final DonHangRepository? repository;
+  final OrderRepository? repository;
 
   @override
-  State<DonHangScreen> createState() => _DonHangScreenState();
+  State<OrdersScreen> createState() => _OrdersScreenState();
 }
 
-class _DonHangScreenState extends State<DonHangScreen> {
-  late final DonHangRepository _repo =
-      widget.repository ?? DonHangRepository(ApiClient.macDinh);
+class _OrdersScreenState extends State<OrdersScreen> {
+  late final OrderRepository _repo =
+      widget.repository ?? OrderRepository(ApiClient.macDinh);
 
   String? _trangThai;
   bool _dangTai = true;
   String? _loi;
-  List<DonHangTomTat> _ds = const [];
+  List<OrderSummary> _ds = const [];
 
   @override
   void initState() {
@@ -58,11 +58,11 @@ class _DonHangScreenState extends State<DonHangScreen> {
     }
   }
 
-  Future<void> _moChiTiet(DonHangTomTat d) async {
+  Future<void> _moChiTiet(OrderSummary d) async {
     final daDoi = await Navigator.push<bool>(
       context,
       MaterialPageRoute(
-        builder: (_) => ChiTietDonScreen(
+        builder: (_) => OrderDetailsScreen(
           donHangId: d.id,
           repository: widget.repository,
         ),
@@ -92,12 +92,12 @@ class _DonHangScreenState extends State<DonHangScreen> {
                 vertical: 8,
               ),
               children: [
-                for (final tt in <String?>[null, ...TrangThaiDon.tatCa])
+                for (final tt in <String?>[null, ...OrderStatus.tatCa])
                   Padding(
                     padding: const EdgeInsets.only(right: 8),
                     child: ChoiceChip(
                       label: Text(
-                        tt == null ? 'Tất cả' : TrangThaiDon.ten(tt),
+                        tt == null ? 'Tất cả' : OrderStatus.ten(tt),
                       ),
                       selected: _trangThai == tt,
                       showCheckmark: false,
@@ -122,6 +122,7 @@ class _DonHangScreenState extends State<DonHangScreen> {
                       ),
                       onSelected: (_) {
                         if (_trangThai == tt) return;
+                        HapticFeedback.selectionClick();
                         setState(() => _trangThai = tt);
                         _tai();
                       },
@@ -149,7 +150,7 @@ class _DonHangScreenState extends State<DonHangScreen> {
     }
 
     if (_loi != null) {
-      return TrangThaiLoi(
+      return ErrorState(
         thongDiep: _loi!,
         onThuLai: _tai,
       );
@@ -162,7 +163,7 @@ class _DonHangScreenState extends State<DonHangScreen> {
           physics: const AlwaysScrollableScrollPhysics(),
           children: const [
             SizedBox(height: 120),
-            TrangTrong(
+            EmptyState(
               icon: Icons.receipt_long_outlined,
               thongDiep: 'Chưa có đơn hàng nào.',
             ),
@@ -211,9 +212,9 @@ class _DonHangScreenState extends State<DonHangScreen> {
                             ),
                           ),
                         ),
-                        ChipTrangThai(
-                          nhan: TrangThaiDon.ten(d.trangThai),
-                          mau: ChipTrangThai.mauCua(d.trangThai),
+                        StatusChip(
+                          nhan: OrderStatus.ten(d.trangThai),
+                          mau: StatusChip.mauCua(d.trangThai),
                         ),
                       ],
                     ),
@@ -223,7 +224,7 @@ class _DonHangScreenState extends State<DonHangScreen> {
                       children: [
                         ClipRRect(
                           borderRadius: BorderRadius.circular(10),
-                          child: AnhMang(
+                          child: NetworkImageView(
                             url: d.anhSanPhamDau,
                             width: 76,
                             height: 76,
@@ -231,45 +232,42 @@ class _DonHangScreenState extends State<DonHangScreen> {
                         ),
                         const SizedBox(width: 12),
                         Expanded(
-                          child: SizedBox(
-                            height: 76,
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              mainAxisAlignment: MainAxisAlignment.center,
-                              children: [
-                                Text(
-                                  '${d.tenSanPhamDau ?? ''}${d.soSanPham > 1 ? ' và ${d.soSanPham - 1} sản phẩm khác' : ''}',
-                                  maxLines: 2,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: theme.textTheme.bodyMedium?.copyWith(
-                                    fontWeight: FontWeight.w600,
-                                    height: 1.35,
-                                  ),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              Text(
+                                '${d.tenSanPhamDau ?? ''}${d.soSanPham > 1 ? ' và ${d.soSanPham - 1} sản phẩm khác' : ''}',
+                                maxLines: 2,
+                                overflow: TextOverflow.ellipsis,
+                                style: theme.textTheme.bodyMedium?.copyWith(
+                                  fontWeight: FontWeight.w600,
+                                  height: 1.35,
                                 ),
-                                const SizedBox(height: 6),
-                                Row(
-                                  children: [
-                                    Icon(
-                                      Icons.calendar_today_outlined,
-                                      size: 13,
-                                      color: colors.onSurfaceVariant,
-                                    ),
-                                    const SizedBox(width: 5),
-                                    Expanded(
-                                      child: Text(
-                                        DinhDang.thoiDiem(d.taoLuc),
-                                        maxLines: 1,
-                                        overflow: TextOverflow.ellipsis,
-                                        style:
-                                            theme.textTheme.bodySmall?.copyWith(
-                                          color: colors.onSurfaceVariant,
-                                        ),
+                              ),
+                              const SizedBox(height: 6),
+                              Row(
+                                children: [
+                                  Icon(
+                                    Icons.calendar_today_outlined,
+                                    size: 13,
+                                    color: colors.onSurfaceVariant,
+                                  ),
+                                  const SizedBox(width: 5),
+                                  Expanded(
+                                    child: Text(
+                                      Formatting.thoiDiem(d.taoLuc),
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style:
+                                          theme.textTheme.bodySmall?.copyWith(
+                                        color: colors.onSurfaceVariant,
                                       ),
                                     ),
-                                  ],
-                                ),
-                              ],
-                            ),
+                                  ),
+                                ],
+                              ),
+                            ],
                           ),
                         ),
                       ],
@@ -296,7 +294,7 @@ class _DonHangScreenState extends State<DonHangScreen> {
                               ),
                               const SizedBox(height: 3),
                               Text(
-                                DinhDang.tien(d.tongTien),
+                                Formatting.tien(d.tongTien),
                                 style: theme.textTheme.titleMedium?.copyWith(
                                   color: colors.primary,
                                   fontWeight: FontWeight.w700,

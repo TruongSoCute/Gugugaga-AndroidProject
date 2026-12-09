@@ -1,47 +1,57 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../data/api_client.dart';
-import '../data/don_hang_repository.dart';
-import '../data/phien_dang_nhap.dart';
-import '../data/san_pham_repository.dart';
-import '../models/san_pham.dart';
-import '../models/vung.dart';
-import '../utils/dinh_dang.dart';
-import '../widgets/anh_mang.dart';
-import '../widgets/hop_thoai.dart';
-import '../widgets/trang_thai_loi.dart';
-import 'ban_do_vung_screen.dart';
-import 'chi_tiet_san_pham_screen.dart';
-import 'gio_hang_screen.dart';
-import 'yeu_cau_dang_nhap.dart';
+import '../data/auth_session.dart';
+import '../data/order_repository.dart';
+import '../data/product_repository.dart';
+import '../models/product.dart';
+import '../models/sourcing_region.dart';
+import '../utils/formatting.dart';
+import '../widgets/network_image_view.dart';
+import '../widgets/animations.dart';
+import '../widgets/theme_widgets.dart';
+import '../widgets/error_state.dart';
+import '../widgets/empty_state.dart';
+import '../widgets/dialogs.dart';
+import 'cart_screen.dart';
+import 'region_map_screen.dart';
+import 'product_details_screen.dart';
+import 'require_login.dart';
 
-/// Màn hình 1: duyệt sản phẩm OCOP đã được duyệt, lọc theo vùng và hạng sao
-/// (chức năng bắt buộc của Client). Danh sách dùng ListView.builder tải từ API (C.2 #3)
-/// và đủ 3 trạng thái: đang tải / có dữ liệu / lỗi (C.2 #7).
-class SanPhamScreen extends StatefulWidget {
-  const SanPhamScreen({super.key, this.repository, this.donHangRepository});
+/// Màn hình 1: duyệt sản phẩm OCOP đã được duyệt, lọc theo vùng và hạng sao.
+/// Thiết kế tối giản chuẩn Mobbin / 21st: không viền, thoáng rộng, chỉ hiện đúng thông tin cần thiết.
+class ProductListScreen extends StatefulWidget {
+  const ProductListScreen({super.key, this.repository, this.donHangRepository});
 
-  /// Cho phép truyền repository giả khi kiểm thử.
-  final SanPhamRepository? repository;
-  final DonHangRepository? donHangRepository;
+  final ProductRepository? repository;
+  final OrderRepository? donHangRepository;
 
   @override
-  State<SanPhamScreen> createState() => _SanPhamScreenState();
+  State<ProductListScreen> createState() => _ProductListScreenState();
 }
 
-class _SanPhamScreenState extends State<SanPhamScreen> {
-  late final SanPhamRepository _repo = widget.repository ?? SanPhamRepository(ApiClient.macDinh);
-  late final DonHangRepository _donRepo = widget.donHangRepository ?? DonHangRepository(ApiClient.macDinh);
+class _ProductListScreenState extends State<ProductListScreen> {
+  late final ProductRepository _repo = widget.repository ?? ProductRepository(ApiClient());
 
-  List<Vung> _vung = const [];
+  late final OrderRepository _donRepo = widget.donHangRepository ?? OrderRepository(ApiClient.macDinh);
+
+  static const _thoiGianChoGo = Duration(milliseconds: 400);
+
+  List<SourcingRegion> _vung = const [];
   int? _vungId;
   int? _hangSao;
+  String? _tuKhoa;
+  Timer? _henGioTim;
+  int _lanTai = 0;
+  int? _dangThemSanPhamId;
 
   bool _dangTai = true;
   String? _loi;
-  TrangSanPham? _ketQua;
-  String? _tuKhoa; // biến lưu từ khóa tìm kiếm
-  int? _dangThemSanPhamId;
+  ProductPage? _ketQua;
+
   @override
   void initState() {
     super.initState();
@@ -49,30 +59,37 @@ class _SanPhamScreenState extends State<SanPhamScreen> {
     _taiSanPham();
   }
 
+  @override
+  void dispose() {
+    _henGioTim?.cancel();
+    super.dispose();
+  }
+
   Future<void> _taiVung() async {
     try {
       final ds = await _repo.dsVung();
-      if (!mounted) return; // kiểm tra mounted sau await (C.2 #9)
+      if (!mounted) return;
       setState(() => _vung = ds);
     } on ApiException {
-      // Bộ lọc vùng là phụ; lỗi mạng đã hiện ở danh sách sản phẩm.
+      // Bộ lọc vùng là phụ.
     }
   }
 
   Future<void> _taiSanPham() async {
+    final lan = ++_lanTai;
     setState(() {
       _dangTai = true;
       _loi = null;
     });
     try {
       final kq = await _repo.dsSanPham(vungId: _vungId, hangSao: _hangSao, tuKhoa: _tuKhoa);
-      if (!mounted) return;
+      if (!mounted || lan != _lanTai) return;
       setState(() {
         _ketQua = kq;
         _dangTai = false;
       });
     } on ApiException catch (e) {
-      if (!mounted) return;
+      if (!mounted || lan != _lanTai) return;
       setState(() {
         _loi = e.thongDiep;
         _dangTai = false;
@@ -80,134 +97,113 @@ class _SanPhamScreenState extends State<SanPhamScreen> {
     }
   }
 
-  void _moBottomSheetChonVung() {
-    String tuKhoaBottomSheet = '';
+  void _khiGoTuKhoa(String value) {
+    _tuKhoa = value;
+    _henGioTim?.cancel();
+    _henGioTim = Timer(_thoiGianChoGo, _taiSanPham);
+  }
 
-    showModalBottomSheet(
+  String _tenVung(int? id) {
+    for (final v in _vung) {
+      if (v.id == id) return v.ten;
+    }
+    return 'Tất cả vùng';
+  }
+
+  Future<void> _moBottomSheetChonVung() async {
+    var tuKhoaVung = '';
+    var vungDangChon = _vungId;
+
+    final daApDung = await showModalBottomSheet<bool>(
       context: context,
       isScrollControlled: true,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
-      ),
-      builder: (BuildContext context) {
+      builder: (sheetContext) {
         return StatefulBuilder(
-          builder: (BuildContext context, StateSetter setStateModal) {
-            // Lọc danh sách vùng theo từ khóa gõ bên trong Bottom Sheet
-            final vungHienThi = _vung
-                .where((v) => v.ten.toLowerCase().contains(tuKhoaBottomSheet.toLowerCase()))
-                .toList();
+          builder: (sheetContext, setStateSheet) {
+            final tim = tuKhoaVung.toLowerCase();
+            final vungHienThi = _vung.where((v) => v.ten.toLowerCase().contains(tim)).toList();
+
+            Widget dongVung(int? id, String ten) {
+              final dangChon = vungDangChon == id;
+              return InkWell(
+                borderRadius: BorderRadius.circular(12),
+                onTap: () => setStateSheet(() => vungDangChon = id),
+                child: Container(
+                  padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 10),
+                  decoration: BoxDecoration(
+                    color: dangChon ? OcopColors.xanhNhat : Colors.transparent,
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: Row(
+                    children: [
+                      Radio<int?>(value: id),
+                      const SizedBox(width: 6),
+                      Expanded(
+                        child: Text(
+                          ten,
+                          style: TextStyle(
+                            fontSize: 15,
+                            fontWeight: dangChon ? FontWeight.w700 : FontWeight.w500,
+                            color: dangChon ? OcopColors.xanhOcop : OcopColors.chuChinh,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              );
+            }
 
             return Padding(
               padding: EdgeInsets.only(
-                bottom: MediaQuery.of(context).viewInsets.bottom,
-                left: 16,
-                right: 16,
-                top: 16,
+                bottom: MediaQuery.of(sheetContext).viewInsets.bottom,
+                left: 20,
+                right: 20,
+                top: 4,
               ),
               child: SizedBox(
-                height: MediaQuery.of(context).size.height * 0.6,
+                height: MediaQuery.of(sheetContext).size.height * 0.62,
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    // Tiêu đề và nút đóng
                     Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
-                        const Text(
-                          'Chọn vùng nguyên liệu',
-                          style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
-                        ),
+                        Text('Chọn vùng nguyên liệu', style: Theme.of(sheetContext).textTheme.titleLarge),
                         IconButton(
-                          icon: const Icon(Icons.close),
-                          onPressed: () => Navigator.pop(context),
+                          icon: const Icon(Icons.close_rounded),
+                          onPressed: () => Navigator.pop(sheetContext, false),
                         ),
                       ],
                     ),
-                    const SizedBox(height: 8),
-
-                    // Ô tìm kiếm riêng cho danh sách vùng
+                    const SizedBox(height: 10),
                     TextField(
                       decoration: const InputDecoration(
-                        hintText: 'Tìm kiếm vùng nguyên liệu...',
-                        prefixIcon: Icon(Icons.search),
+                        hintText: 'Tìm vùng nguyên liệu...',
+                        prefixIcon: Icon(Icons.search_rounded),
                         isDense: true,
-                        border: OutlineInputBorder(),
                       ),
-                      onChanged: (value) {
-                        setStateModal(() {
-                          tuKhoaBottomSheet = value;
-                        });
-                      },
+                      onChanged: (value) => setStateSheet(() => tuKhoaVung = value),
                     ),
                     const SizedBox(height: 12),
-
-                    // Danh sách dạng dọc (vertical list) với RadioGroup
                     Expanded(
                       child: RadioGroup<int?>(
-                        groupValue: _vungId,
-                        onChanged: (val) {
-                          setStateModal(() {
-                            _vungId = val;
-                          });
-                        },
+                        groupValue: vungDangChon,
+                        onChanged: (id) => setStateSheet(() => vungDangChon = id),
                         child: ListView(
                           children: [
-                            InkWell(
-                              onTap: () {
-                                setStateModal(() {
-                                  _vungId = null;
-                                });
-                              },
-                              child: const Padding(
-                                padding: EdgeInsets.symmetric(vertical: 8, horizontal: 8),
-                                child: Row(
-                                  children: [
-                                    Radio<int?>(value: null),
-                                    SizedBox(width: 8),
-                                    Text('Tất cả vùng', style: TextStyle(fontSize: 16)),
-                                  ],
-                                ),
-                              ),
-                            ),
-                            for (final v in vungHienThi)
-                              InkWell(
-                                onTap: () {
-                                  setStateModal(() {
-                                    _vungId = v.id;
-                                  });
-                                },
-                                child: Padding(
-                                  padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 8),
-                                  child: Row(
-                                    children: [
-                                      Radio<int?>(value: v.id),
-                                      const SizedBox(width: 8),
-                                      Expanded(
-                                        child: Text(v.ten, style: const TextStyle(fontSize: 16)),
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                              ),
+                            dongVung(null, 'Tất cả vùng'),
+                            for (final v in vungHienThi) dongVung(v.id, v.ten),
                           ],
                         ),
                       ),
                     ),
                     const SizedBox(height: 12),
-
-                    // Nút "Áp dụng"
                     SizedBox(
                       width: double.infinity,
-                      child: ElevatedButton(
-                        style: ElevatedButton.styleFrom(
-                          padding: const EdgeInsets.symmetric(vertical: 12),
-                        ),
-                        onPressed: () {
-                          Navigator.pop(context); // Đóng Bottom Sheet
-                          setState(() {}); // Cập nhật lại UI
-                          _taiSanPham(); // Gọi lại API
-                        },
-                        child: const Text('Áp dụng', style: TextStyle(fontSize: 16)),
+                      child: FilledButton(
+                        onPressed: () => Navigator.pop(sheetContext, true),
+                        child: const Text('Áp dụng'),
                       ),
                     ),
                     const SizedBox(height: 16),
@@ -219,55 +215,45 @@ class _SanPhamScreenState extends State<SanPhamScreen> {
         );
       },
     );
-  }
-Future<void> _themNhanhVaoGio(SanPham sp) async {
-    // 1. Kiểm tra đăng nhập khách (giống bên ChiTietSanPhamScreen)
-    if (!await canKhach(context, lyDo: 'Đăng nhập để thêm sản phẩm vào giỏ.')) return;
-    if (!mounted) return;
 
+    if (!mounted || daApDung != true || vungDangChon == _vungId) return;
+    setState(() => _vungId = vungDangChon);
+    _taiSanPham();
+  }
+
+  Future<void> _themNhanhVaoGio(Product sp) async {
+    if (_dangThemSanPhamId != null) return;
     setState(() => _dangThemSanPhamId = sp.id);
     try {
-      // 2. Mặc định thêm số lượng = 1
+      if (!await canKhach(context, lyDo: 'Đăng nhập để thêm sản phẩm vào giỏ.') || !mounted) return;
       final gio = await _donRepo.themVaoGio(sp.id, 1);
       if (!mounted) return;
-      setState(() => _dangThemSanPhamId = null);
-
-      // 3. Hiển thị thông báo kèm nút mở nhanh Giỏ hàng
       thongBao(
         context,
-        'Đã thêm "${sp.ten}" vào giỏ (trong giỏ: ${gio.soLuongCua(sp.id)}).',
+        'Đã thêm vào giỏ (trong giỏ: ${gio.soLuongCua(sp.id)}).',
         action: SnackBarAction(
           label: 'Xem giỏ',
-          onPressed: () => Navigator.push(
-            context,
-            MaterialPageRoute<void>(builder: (_) => const GioHangScreen()),
-          ),
+          onPressed: () => Navigator.push(context, MaterialPageRoute<void>(builder: (_) => const CartScreen())),
         ),
       );
     } on ApiException catch (e) {
-      if (!mounted) return;
-      setState(() => _dangThemSanPhamId = null);
-      thongBao(context, e.thongDiepDayDu);
+      if (mounted) thongBao(context, e.thongDiepDayDu);
+    } finally {
+      if (mounted) setState(() => _dangThemSanPhamId = null);
     }
   }
 
-Future<void> _moBanDoVung() async {
-  final chon = await Navigator.push<int>(
-    context,
-    MaterialPageRoute(
-      builder: (_) => BanDoVungScreen(
-        dsVung: _vung,
-        vungIdChonSan: _vungId,
-        choPhepLoc: true,
+  Future<void> _moBanDoVung() async {
+    final chon = await Navigator.push<int>(
+      context,
+      MaterialPageRoute(
+        builder: (_) => RegionMapScreen(dsVung: _vung, vungIdChonSan: _vungId, choPhepLoc: true),
       ),
-    ),
-  );
-
-  if (!mounted || chon == null || chon == _vungId) return;
-
-  setState(() => _vungId = chon);
-  await _taiSanPham();
-}
+    );
+    if (!mounted || chon == null || chon == _vungId) return;
+    setState(() => _vungId = chon);
+    _taiSanPham();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -276,18 +262,21 @@ Future<void> _moBanDoVung() async {
         title: const Text('Đặc sản OCOP'),
         actions: [
           if (_vung.any((v) => v.coToaDo))
-            IconButton(
-              key: const Key('nutBanDoVung'),
-              tooltip: 'Bản đồ vùng nguyên liệu',
-              icon: const Icon(Icons.map_outlined),
-              onPressed: _moBanDoVung,
+            Padding(
+              padding: const EdgeInsets.only(right: 8),
+              child: IconButton(
+                key: const Key('nutBanDoVung'),
+                tooltip: 'Bản đồ vùng nguyên liệu',
+                style: IconButton.styleFrom(backgroundColor: OcopColors.nenThe, foregroundColor: OcopColors.chuChinh),
+                icon: const Icon(Icons.map_outlined, size: 20),
+                onPressed: _moBanDoVung,
+              ),
             ),
         ],
       ),
       body: Column(
         children: [
           _boLoc(),
-          const Divider(height: 1),
           Expanded(child: _noiDung()),
         ],
       ),
@@ -295,61 +284,100 @@ Future<void> _moBanDoVung() async {
   }
 
   Widget _boLoc() {
-    // Lấy tên vùng đang được chọn để hiển thị lên nút bấm mở rộng
-    String tenVungHienTai = 'Tất cả vùng';
-    if (_vungId != null) {
-      final vungTimThay = _vung.where((v) => v.id == _vungId);
-      if (vungTimThay.isNotEmpty) {
-        tenVungHienTai = vungTimThay.first.ten;
-      }
-    }
+    final daChonVung = _vungId != null;
     return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
+      padding: const EdgeInsets.fromLTRB(16, 4, 16, 10),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           TextField(
-            decoration: const InputDecoration(
-              labelText: 'Tìm kiếm sản phẩm, cơ sở...',
-              prefixIcon: Icon(Icons.search),
+            key: const Key('oTimSanPham'),
+            decoration: InputDecoration(
+              hintText: 'Tìm đặc sản...',
+              prefixIcon: const Icon(Icons.search_rounded, color: OcopColors.chuPhu, size: 20),
               isDense: true,
-              border: OutlineInputBorder(),
-            ),
-            onChanged: (value) {
-              setState(() => _tuKhoa = value);
-              _taiSanPham(); // Gọi lại API khi người dùng gõ tìm kiếm
-            },
-          ),
-          const SizedBox(height: 8),
-          InkWell(
-            onTap: _moBottomSheetChonVung,
-            child: InputDecorator(
-              decoration: const InputDecoration(
-                labelText: 'Vùng nguyên liệu',
-                isDense: true,
-                border: OutlineInputBorder(),
-                suffixIcon: Icon(Icons.arrow_drop_down),
+              filled: true,
+              fillColor: OcopColors.nenThe,
+              border: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide.none),
+              enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide.none),
+              focusedBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(14),
+                borderSide: const BorderSide(color: OcopColors.xanhOcop, width: 1.5),
               ),
-              child: Text(
-                tenVungHienTai,
-                overflow: TextOverflow.ellipsis,
-              ),
+              contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
             ),
+            textInputAction: TextInputAction.search,
+            onChanged: _khiGoTuKhoa,
           ),
-          const SizedBox(height: 8),
-          Wrap(
-            spacing: 8,
-            children: [
-              for (final sao in const <int?>[null, 3, 4, 5])
-                ChoiceChip(
-                  label: Text(sao == null ? 'Mọi hạng' : '$sao sao'),
-                  selected: _hangSao == sao,
-                  onSelected: (_) {
-                    setState(() => _hangSao = sao);
-                    _taiSanPham();
-                  },
+          const SizedBox(height: 10),
+          SizedBox(
+            height: 40,
+            child: ListView(
+              scrollDirection: Axis.horizontal,
+              children: [
+                InkWell(
+                  key: const Key('nutChonVung'),
+                  borderRadius: BorderRadius.circular(999),
+                  onTap: _moBottomSheetChonVung,
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 14),
+                    decoration: BoxDecoration(
+                      color: daChonVung ? OcopColors.chuChinh : OcopColors.nenThe,
+                      borderRadius: BorderRadius.circular(999),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(
+                          Icons.location_on_outlined,
+                          size: 15,
+                          color: daChonVung ? Colors.white : OcopColors.chuPhu,
+                        ),
+                        const SizedBox(width: 4),
+                        ConstrainedBox(
+                          constraints: const BoxConstraints(maxWidth: 136),
+                          child: Text(
+                            _tenVung(_vungId),
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontSize: 12.5,
+                              fontWeight: FontWeight.w600,
+                              color: daChonVung ? Colors.white : OcopColors.chuChinh,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 2),
+                        Icon(
+                          Icons.keyboard_arrow_down_rounded,
+                          size: 16,
+                          color: daChonVung ? Colors.white : OcopColors.chuPhu,
+                        ),
+                      ],
+                    ),
+                  ),
                 ),
-            ],
+                const SizedBox(width: 8),
+                for (final sao in const <int?>[null, 3, 4, 5])
+                  Padding(
+                    padding: const EdgeInsets.only(right: 6),
+                    child: ChoiceChip(
+                      label: Text(
+                        sao == null ? 'Mọi hạng' : '$sao sao',
+                        softWrap: false,
+                        overflow: TextOverflow.visible,
+                      ),
+                      selected: _hangSao == sao,
+                      backgroundColor: OcopColors.nenThe,
+                      materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                      onSelected: (_) {
+                        HapticFeedback.selectionClick();
+                        setState(() => _hangSao = sao);
+                        _taiSanPham();
+                      },
+                    ),
+                  ),
+              ],
+            ),
           ),
         ],
       ),
@@ -357,148 +385,194 @@ Future<void> _moBanDoVung() async {
   }
 
   Widget _noiDung() {
-    if (_dangTai) return const Center(child: CircularProgressIndicator());
-    if (_loi != null) return TrangThaiLoi(thongDiep: _loi!, onThuLai: _taiSanPham);
-    final ds = _ketQua?.duLieu ?? const <SanPham>[];
-    if (ds.isEmpty) {
-      return const Center(child: Text('Không có sản phẩm phù hợp bộ lọc.'));
+    if (_dangTai) {
+      return const AnimatedStateTransition(khoa: 'tai', child: Center(child: CircularProgressIndicator()));
     }
-    return RefreshIndicator(
-      onRefresh: _taiSanPham,
-      child: ListView.builder(
-        itemCount: ds.length,
-        itemBuilder: (context, i) {
-          final sp = ds[i];
-          return _DongSanPham(
-            sp: sp,
-            dangThem: _dangThemSanPhamId == sp.id,
-            onThemVaoGio: PhienDangNhap.laNhaCungCap ? null : () => _themNhanhVaoGio(sp),
-          );
-        },
+    if (_loi != null) {
+      return AnimatedStateTransition(
+        khoa: 'loi',
+        child: ErrorState(thongDiep: _loi!, onThuLai: _taiSanPham),
+      );
+    }
+    final ds = _ketQua?.duLieu ?? const <Product>[];
+    if (ds.isEmpty) {
+      return const AnimatedStateTransition(
+        khoa: 'trong',
+        child: EmptyState(icon: Icons.search_off_rounded, thongDiep: 'Không có sản phẩm phù hợp bộ lọc.'),
+      );
+    }
+    return AnimatedStateTransition(
+      khoa: 'ds-${_vungId ?? 'all'}-${_hangSao ?? 'all'}-${ds.length}',
+      child: RefreshIndicator(
+        onRefresh: _taiSanPham,
+        child: GridView.builder(
+          padding: const EdgeInsets.fromLTRB(16, 4, 16, 20),
+          gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+            crossAxisCount: 2,
+            crossAxisSpacing: 10,
+            mainAxisSpacing: 10,
+            childAspectRatio: 0.72,
+          ),
+          itemCount: ds.length,
+          itemBuilder: (context, i) {
+            final sp = ds[i];
+            return FadeIn(
+              thuTu: i,
+              child: _TheSanPham(
+                sp: sp,
+                hienNutGio: !AuthSession.laNhaCungCap,
+                dangThem: _dangThemSanPhamId == sp.id,
+                onThemVaoGio: _dangThemSanPhamId == null ? () => _themNhanhVaoGio(sp) : null,
+              ),
+            );
+          },
+        ),
       ),
     );
   }
 }
 
-class _DongSanPham extends StatelessWidget {
-  const _DongSanPham({required this.sp,this.dangThem = false, this.onThemVaoGio,});
+class _TheSanPham extends StatelessWidget {
+  const _TheSanPham({
+    required this.sp,
+    required this.hienNutGio,
+    required this.dangThem,
+    this.onThemVaoGio,
+  });
 
-  final SanPham sp;
+  final Product sp;
+  final bool hienNutGio;
   final bool dangThem;
   final VoidCallback? onThemVaoGio;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    return Card(
-      margin: const EdgeInsets.fromLTRB(16, 8, 16, 0),
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        // Chạm để xem chi tiết: nhà cung cấp, chứng nhận, đánh giá; thêm vào giỏ.
-        onTap: () => Navigator.push(
-          context,
-          MaterialPageRoute<void>(builder: (_) => ChiTietSanPhamScreen(sanPhamId: sp.id)),
-        ),
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            // Dùng Stack bọc AnhMang và Positioned để làm badge OCOP góc ảnh
-            Stack(
-              children: [
-                AnhMang(url: sp.anhUrl, width: 100, height: 100),
-                if (sp.hangSao != null)
-                  Positioned(
-                    top: 6,
-                    left: 6,
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                      decoration: BoxDecoration(
-                        color: Colors.amber.shade800,
-                        borderRadius: BorderRadius.circular(4),
-                      ),
-                      child: Text(
-                        '${sp.hangSao}★ OCOP',
-                        style: const TextStyle(
-                          color: Colors.white,
-                          fontSize: 10,
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
-                    ),
-                  ),
-              ],
-            ),
-            Expanded(
-              child: Padding(
-                padding: const EdgeInsets.all(12),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+    return PressFeedback(
+      child: Card(
+        margin: EdgeInsets.zero,
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: () => Navigator.push(
+            context,
+            MaterialPageRoute<void>(builder: (_) => ProductDetailsScreen(sanPhamId: sp.id)),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Expanded(
+                flex: 12,
+                child: Stack(
+                  fit: StackFit.expand,
                   children: [
-                    // Tên sản phẩm
-                    Text(
-                      sp.ten,
-                      style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w600),
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
+                    Hero(
+                      tag: 'anh-sp-${sp.id}',
+                      child: NetworkImageView(url: sp.anhUrl, width: double.infinity, height: double.infinity),
                     ),
-                    const SizedBox(height: 6),
-
-                    Row(
-                      children: [
-                        Icon(Icons.location_on, size: 14, color: Colors.grey.shade600),
-                        const SizedBox(width: 2),
-                        Expanded(
-                          child: Text(
-                            '${sp.tenNhaCungCap} · ${sp.tenVung}',
-                            style: theme.textTheme.bodySmall?.copyWith(color: Colors.grey.shade700),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
+                    if (sp.hangSao != null)
+                      Positioned(
+                        top: 8,
+                        left: 8,
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
+                          decoration: BoxDecoration(
+                            color: const Color(0xE6FFFFFF),
+                            borderRadius: BorderRadius.circular(999),
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              const Icon(Icons.star_rounded, size: 13, color: OcopColors.vangOcop),
+                              const SizedBox(width: 2),
+                              Text(
+                                '${sp.hangSao}',
+                                style: const TextStyle(
+                                  fontSize: 11.5,
+                                  fontWeight: FontWeight.w700,
+                                  color: OcopColors.chuChinh,
+                                  height: 1.1,
+                                ),
+                              ),
+                            ],
                           ),
                         ),
-                      ],
-                    ),
-                    const SizedBox(height: 8),
-
-                    Row(
-                      crossAxisAlignment: CrossAxisAlignment.center,
-                      children: [
-                        Expanded(
-                          child: Text(
-                           DinhDang.tien(sp.gia),
-                           style: theme.textTheme.titleMedium?.copyWith(
-                             color: theme.colorScheme.primary,
-                             fontWeight: FontWeight.bold,
-                             fontSize: 16,
-                           ),
-                          ),
+                      ),
+                    if (hienNutGio)
+                      Positioned(
+                        right: 4,
+                        bottom: 4,
+                        child: IconButton.filled(
+                          tooltip: 'Thêm ${sp.ten} vào giỏ',
+                          onPressed: onThemVaoGio,
+                          icon: dangThem
+                              ? const SizedBox.square(
+                                  dimension: 20,
+                                  child: CircularProgressIndicator(strokeWidth: 2),
+                                )
+                              : const Icon(Icons.add_shopping_cart_outlined),
                         ),
-                        if (onThemVaoGio != null)
-                          SizedBox(
-                           height: 34,
-                           child: FilledButton.tonalIcon(
-                              style: FilledButton.styleFrom(
-                               padding: const EdgeInsets.symmetric(horizontal: 10),
-                               minimumSize: Size.zero,
-                               tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                             ),
-                              onPressed: dangThem ? null : onThemVaoGio,
-                                 icon: dangThem
-                                     ? const SizedBox(
-                                         width: 14,
-                                         height: 14,
-                                         child: CircularProgressIndicator(strokeWidth: 2),
-                                       )
-                                     : const Icon(Icons.add_shopping_cart, size: 16),
-                                 label: const Text('Giỏ', style: TextStyle(fontSize: 13)),
-                               ),
-                             ),
-                      ],
-                    ),
+                      ),
                   ],
                 ),
               ),
-            ),
-          ],
+              Expanded(
+                flex: 9,
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(10, 8, 10, 10),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        sp.ten,
+                        style: theme.textTheme.titleSmall?.copyWith(fontSize: 13.5, height: 1.25),
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                      const SizedBox(height: 3),
+                      Row(
+                        children: [
+                          const Icon(Icons.place_outlined, size: 12, color: OcopColors.chuPhu),
+                          const SizedBox(width: 2),
+                          Expanded(
+                            child: Text(
+                              sp.tenVung,
+                              style: theme.textTheme.bodySmall?.copyWith(fontSize: 11.5),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ),
+                        ],
+                      ),
+                      const Spacer(),
+                      Row(
+                        crossAxisAlignment: CrossAxisAlignment.baseline,
+                        textBaseline: TextBaseline.alphabetic,
+                        children: [
+                          Flexible(
+                            child: Text(
+                              Formatting.tien(sp.gia),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: theme.textTheme.titleSmall?.copyWith(
+                                fontSize: 14.5,
+                                color: OcopColors.chuChinh,
+                                fontWeight: FontWeight.w800,
+                              ),
+                            ),
+                          ),
+                          if (sp.donViTinh.isNotEmpty)
+                            Text(
+                              '/${sp.donViTinh}',
+                              style: theme.textTheme.bodySmall?.copyWith(fontSize: 11),
+                            ),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );

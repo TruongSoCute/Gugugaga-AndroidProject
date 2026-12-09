@@ -1,19 +1,18 @@
-
 import 'package:flutter/material.dart';
 
 import '../data/api_client.dart';
-import '../data/phan_anh_repository.dart';
-import '../data/tai_anh_repository.dart';
-import '../data/truy_xuat_repository.dart';
-import '../models/phan_anh.dart';
-import '../utils/kiem_tra.dart';
-import '../widgets/hop_thoai.dart';
-import 'chon_anh.dart';
+import '../data/issue_report_repository.dart';
+import '../data/image_upload_repository.dart';
+import '../data/traceability_repository.dart';
+import '../models/issue_report.dart';
+import '../utils/validation.dart';
+import '../widgets/dialogs.dart';
+import 'image_picker.dart';
 
 /// Báo hàng nghi giả / sai mô tả (POST /bao-cao-vi-pham). Mở từ hành trình lô (có sẵn mã lô)
 /// hoặc từ chi tiết sản phẩm. Ảnh tùy chọn. Thành công thì pop trả `true`.
-class PhanAnhScreen extends StatefulWidget {
-  const PhanAnhScreen({
+class IssueReportScreen extends StatefulWidget {
+  const IssueReportScreen({
     super.key,
     required this.sanPhamId,
     required this.tenSanPham,
@@ -25,25 +24,25 @@ class PhanAnhScreen extends StatefulWidget {
   final int sanPhamId;
   final String tenSanPham;
   final String? maTruyXuat;
-  final PhanAnhRepository? repository;
-  final TaiAnhRepository? taiAnhRepository;
+  final IssueReportRepository? repository;
+  final ImageUploadRepository? taiAnhRepository;
 
   @override
-  State<PhanAnhScreen> createState() => _PhanAnhScreenState();
+  State<IssueReportScreen> createState() => _IssueReportScreenState();
 }
 
-class _PhanAnhScreenState extends State<PhanAnhScreen> {
-  late final PhanAnhRepository _repo =
-      widget.repository ?? PhanAnhRepository(ApiClient.macDinh);
-  late final TaiAnhRepository _anhRepo =
-      widget.taiAnhRepository ?? TaiAnhRepository(ApiClient.macDinh);
+class _IssueReportScreenState extends State<IssueReportScreen> {
+  late final IssueReportRepository _repo =
+      widget.repository ?? IssueReportRepository(ApiClient.macDinh);
+  late final ImageUploadRepository _anhRepo =
+      widget.taiAnhRepository ?? ImageUploadRepository(ApiClient.macDinh);
 
   final _formKey = GlobalKey<FormState>();
   final _noiDung = TextEditingController();
   late final _ma = TextEditingController(text: widget.maTruyXuat ?? '');
 
   String? _loai;
-  AnhDaTai? _anh;
+  UploadedImage? _anh;
   bool _khoAnhChuaSan = false;
   bool _dangTaiAnh = false;
   bool _dangGui = false;
@@ -82,7 +81,7 @@ class _PhanAnhScreenState extends State<PhanAnhScreen> {
         noiDung: _noiDung.text,
         maTruyXuat: _ma.text.trim().isEmpty
             ? null
-            : TruyXuatRepository.tachMa(_ma.text),
+            : TraceabilityRepository.tachMa(_ma.text),
         anhUrl: _anh?.url,
       );
 
@@ -281,13 +280,6 @@ class _PhanAnhScreenState extends State<PhanAnhScreen> {
                     : 'Thay đổi ảnh',
           ),
         ),
-        const SizedBox(height: 8),
-        Text(
-          'Ảnh giúp bộ phận hỗ trợ xác minh vấn đề nhanh hơn.',
-          style: theme.textTheme.bodySmall?.copyWith(
-            color: colorScheme.onSurfaceVariant,
-          ),
-        ),
       ],
     );
   }
@@ -361,7 +353,6 @@ class _PhanAnhScreenState extends State<PhanAnhScreen> {
                 _tieuDeNhom(
                   icon: Icons.report_problem_outlined,
                   title: 'Nội dung phản ánh',
-                  subtitle: 'Cung cấp thông tin về vấn đề bạn gặp phải.',
                 ),
                 const SizedBox(height: 18),
                 DropdownButtonFormField<String>(
@@ -373,10 +364,10 @@ class _PhanAnhScreenState extends State<PhanAnhScreen> {
                     hint: 'Chọn loại phản ánh',
                   ),
                   items: [
-                    for (final l in LoaiPhanAnh.tatCa)
+                    for (final l in IssueReportType.tatCa)
                       DropdownMenuItem(
                         value: l,
-                        child: Text(LoaiPhanAnh.ten(l)),
+                        child: Text(IssueReportType.ten(l)),
                       ),
                   ],
                   onChanged: (v) => setState(() => _loai = v),
@@ -391,12 +382,12 @@ class _PhanAnhScreenState extends State<PhanAnhScreen> {
                   decoration: _inputDecoration(
                     label: 'Mã lô trên bao bì',
                     hint: 'Nhập mã lô sản phẩm',
-                    helper: 'Không bắt buộc. Mã lô giúp xác định chính xác lô hàng bị phản ánh.',
+                    helper: 'Không bắt buộc',
                   ),
                   validator: (v) =>
                       (v == null ||
                           v.trim().isEmpty ||
-                          TruyXuatRepository.tachMa(v) != null)
+                          TraceabilityRepository.tachMa(v) != null)
                       ? null
                       : 'Mã gồm 20 ký tự 0–9, A–F',
                 ),
@@ -413,11 +404,11 @@ class _PhanAnhScreenState extends State<PhanAnhScreen> {
                     hint: 'Ví dụ: bao bì khác ảnh, mã QR không khớp sản phẩm...',
                   ),
                   validator: (v) {
-                    final loi = KiemTra.batBuoc(
+                    final loi = Validation.batBuoc(
                           v,
                           'nội dung phản ánh',
                         ) ??
-                        KiemTra.doDaiToiDa(v, 2000);
+                        Validation.doDaiToiDa(v, 2000);
 
                     if (loi != null) return loi;
 
@@ -430,7 +421,7 @@ class _PhanAnhScreenState extends State<PhanAnhScreen> {
                 _tieuDeNhom(
                   icon: Icons.photo_camera_outlined,
                   title: 'Ảnh minh chứng',
-                  subtitle: 'Không bắt buộc. Thêm ảnh để giúp xác minh phản ánh.',
+                  subtitle: 'Không bắt buộc',
                 ),
                 const SizedBox(height: 16),
                 _theAnhMinhChung(theme),
@@ -471,14 +462,6 @@ class _PhanAnhScreenState extends State<PhanAnhScreen> {
                             Text('Gửi phản ánh'),
                           ],
                         ),
-                ),
-                const SizedBox(height: 12),
-                Text(
-                  'Thông tin phản ánh sẽ được gửi đến bộ phận hỗ trợ để kiểm tra.',
-                  textAlign: TextAlign.center,
-                  style: theme.textTheme.bodySmall?.copyWith(
-                    color: colorScheme.onSurfaceVariant,
-                  ),
                 ),
               ],
             ),
