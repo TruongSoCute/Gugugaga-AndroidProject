@@ -42,7 +42,7 @@ App quản trị cho người quản lý sàn OCOP (đề 05), viết bằng **J
 | 9 | Không mất dữ liệu form khi xoay | EditText có id tự khôi phục; `CreateBatchFragment`, `AddStepDialog`, `SalesReportFragment` lưu lựa chọn và ngày bằng `onSaveInstanceState`; dữ liệu tải về giữ trong ViewModel |
 | 10 | Tên app và TAG chứa mã nhóm | `OCOP Admin Gugugaga`, package `vn.edu.vhu.ltdd.gugugaga.admin`, `TAG = "GUGUGAGA_ADMIN"` |
 
-Chưa làm (không bắt buộc): nhập hồ sơ nhà cung cấp/sản phẩm mới từ app Admin.
+Nhân sự có thể tạo hồ sơ nhà cung cấp và sản phẩm từ app Admin. Khi tạo hồ sơ, chọn **Thêm chứng nhận** để nhập tiếp chứng nhận khác. Một hồ sơ có thể kèm tối đa 10 chứng nhận.
 
 ## Chạy
 

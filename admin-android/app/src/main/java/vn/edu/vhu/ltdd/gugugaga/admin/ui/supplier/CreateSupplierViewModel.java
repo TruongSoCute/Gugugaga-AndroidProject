@@ -37,6 +37,7 @@ public class CreateSupplierViewModel extends BaseViewModel {
     private final MutableLiveData<UiState<List<SourcingRegion>>> dsVung = new MutableLiveData<>();
     private final MutableLiveData<Event<Supplier>> daTao = new MutableLiveData<>();
     private final MutableLiveData<Event<LoiGui>> loiGui = new MutableLiveData<>();
+    private final MutableLiveData<Boolean> dangTao = new MutableLiveData<>(false);
 
     public CreateSupplierViewModel(@NonNull Application app) {
         super(app);
@@ -47,6 +48,7 @@ public class CreateSupplierViewModel extends BaseViewModel {
     public LiveData<UiState<List<SourcingRegion>>> getDsVung() { return dsVung; }
     public LiveData<Event<Supplier>> getDaTao() { return daTao; }
     public LiveData<Event<LoiGui>> getLoiGui() { return loiGui; }
+    public LiveData<Boolean> getDangTao() { return dangTao; }
 
     public void taiVungLanDau() {
         if (dsVung.getValue() == null) taiVung();
@@ -58,24 +60,30 @@ public class CreateSupplierViewModel extends BaseViewModel {
     }
 
     public void tao(CreateSupplierRequest body) {
+        if (Boolean.TRUE.equals(dangTao.getValue())) return;
+        dangTao.setValue(true);
         nccRepo.tao(body, new ApiResult<Supplier>() {
             @Override
             public void thanhCong(Supplier dl) {
+                dangTao.setValue(false);
                 daTao.setValue(new Event<>(dl));
             }
 
             @Override
             public void hetPhien() {
+                dangTao.setValue(false);
                 daHetPhien();
             }
 
             @Override
             public void loi(String thongDiep) {
+                dangTao.setValue(false);
                 loiGui.setValue(new Event<>(new LoiGui(thongDiep, Collections.emptyMap())));
             }
 
             @Override
             public void loiDuLieu(String thongDiep, Map<String, String> loiTheoTruong) {
+                dangTao.setValue(false);
                 loiGui.setValue(new Event<>(new LoiGui(thongDiep, loiTheoTruong)));
             }
         });

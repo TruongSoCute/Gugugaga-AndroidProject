@@ -20,15 +20,17 @@ import androidx.activity.result.PickVisualMediaRequest;
 import androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.core.os.BundleCompat;
 import androidx.fragment.app.Fragment;
 import androidx.lifecycle.ViewModelProvider;
 
+import com.google.android.material.chip.Chip;
+import com.google.android.material.chip.ChipGroup;
 import com.google.android.material.textfield.TextInputEditText;
 import com.google.android.material.textfield.TextInputLayout;
 
 import java.util.ArrayList;
 import java.util.Calendar;
-import java.util.Collections;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -49,6 +51,8 @@ import vn.edu.vhu.ltdd.gugugaga.admin.util.FormValidation;
  * Giữ dữ liệu khi xoay màn hình bằng EditText ID + onSaveInstanceState (Lab A2).
  */
 public class CreateSupplierFragment extends Fragment {
+    private static final int SO_CHUNG_NHAN_TOI_DA = 10;
+    private static final String KEY_CHUNG_NHAN = "chung_nhan";
     private static final String KEY_VUNG_ID = "vung_id";
     private static final String KEY_NGAY_CAP = "ngay_cap";
     private static final String KEY_NGAY_HET_HAN = "ngay_het_han";
@@ -63,11 +67,13 @@ public class CreateSupplierFragment extends Fragment {
     private TextInputLayout tilLoaiCn, tilSoHieuCn, tilNgayCap, tilNgayHetHan, tilAnhCn;
     private TextInputEditText edtTen, edtNguoiDaiDien, edtSoDienThoai, edtDiaChi, edtAnhCoSo;
     private TextInputEditText edtLoaiCn, edtSoHieuCn, edtNgayCap, edtNgayHetHan, edtAnhCn;
-    private Button btnChonAnhCoSo, btnChonAnhCn, btnLuu;
+    private Button btnChonAnhCoSo, btnChonAnhCn, btnThemChungNhan, btnLuu;
+    private ChipGroup nhomChungNhan;
     private ProgressBar progressAnhCoSo, progressAnhCn, progressLuu;
     private ImageView ivAnhCoSo, ivAnhCn;
 
     private final List<Integer> idVung = new ArrayList<>();
+    private final List<CreateSupplierRequest.Certificate> chungNhanDaThem = new ArrayList<>();
     private int vungIdDaChon = -1;
     private String ngayCap;
     private String ngayHetHan;
@@ -92,6 +98,15 @@ public class CreateSupplierFragment extends Fragment {
             vungIdDaChon = savedInstanceState.getInt(KEY_VUNG_ID, -1);
             ngayCap = savedInstanceState.getString(KEY_NGAY_CAP);
             ngayHetHan = savedInstanceState.getString(KEY_NGAY_HET_HAN);
+            var chungNhan = BundleCompat.getParcelableArrayList(savedInstanceState, KEY_CHUNG_NHAN, Bundle.class);
+            if (chungNhan != null) {
+                chungNhanDaThem.clear();
+                for (Bundle cn : chungNhan) {
+                    chungNhanDaThem.add(new CreateSupplierRequest.Certificate(
+                            cn.getString("loai"), cn.getString("soHieu"), cn.getString(KEY_NGAY_CAP),
+                            cn.getString(KEY_NGAY_HET_HAN), cn.getString("anhUrl")));
+                }
+            }
         }
 
         anhXa(view);
@@ -108,7 +123,16 @@ public class CreateSupplierFragment extends Fragment {
                 new PickVisualMediaRequest.Builder().setMediaType(PickVisualMedia.ImageOnly.INSTANCE).build()));
         btnChonAnhCn.setOnClickListener(v -> chonAnhCnLauncher.launch(
                 new PickVisualMediaRequest.Builder().setMediaType(PickVisualMedia.ImageOnly.INSTANCE).build()));
+        btnThemChungNhan.setOnClickListener(v -> themChungNhan());
         btnLuu.setOnClickListener(v -> gui());
+        hienChungNhanDaThem();
+
+        viewModel.getDangTao().observe(getViewLifecycleOwner(), dangTao -> {
+            dangLuu = Boolean.TRUE.equals(dangTao);
+            progressLuu.setVisibility(dangLuu ? View.VISIBLE : View.GONE);
+            capNhatNut();
+            hienChungNhanDaThem();
+        });
 
         viewModel.getDsVung().observe(getViewLifecycleOwner(), this::hienThiVung);
         viewModel.getDaTao().observe(getViewLifecycleOwner(), sk -> {
@@ -124,7 +148,6 @@ public class CreateSupplierFragment extends Fragment {
             if (sk == null) return;
             CreateSupplierViewModel.LoiGui loi = sk.layNeuChuaXuLy();
             if (loi == null) return;
-            datDangLuu(false);
             hienLoiBackend(loi);
         });
         ScreenLayout.quanSatChung(this, viewModel);
@@ -137,6 +160,17 @@ public class CreateSupplierFragment extends Fragment {
         outState.putInt(KEY_VUNG_ID, vungIdDaChon);
         outState.putString(KEY_NGAY_CAP, ngayCap);
         outState.putString(KEY_NGAY_HET_HAN, ngayHetHan);
+        ArrayList<Bundle> chungNhan = new ArrayList<>();
+        for (CreateSupplierRequest.Certificate cn : chungNhanDaThem) {
+            Bundle duLieu = new Bundle();
+            duLieu.putString("loai", cn.loai);
+            duLieu.putString("soHieu", cn.soHieu);
+            duLieu.putString(KEY_NGAY_CAP, cn.ngayCap);
+            duLieu.putString(KEY_NGAY_HET_HAN, cn.ngayHetHan);
+            duLieu.putString("anhUrl", cn.anhUrl);
+            chungNhan.add(duLieu);
+        }
+        outState.putParcelableArrayList(KEY_CHUNG_NHAN, chungNhan);
     }
 
     private void anhXa(View v) {
@@ -167,6 +201,8 @@ public class CreateSupplierFragment extends Fragment {
 
         btnChonAnhCoSo = v.findViewById(R.id.btnChonAnhCoSo);
         btnChonAnhCn = v.findViewById(R.id.btnChonAnhCn);
+        btnThemChungNhan = v.findViewById(R.id.btnThemChungNhan);
+        nhomChungNhan = v.findViewById(R.id.nhomChungNhan);
         btnLuu = v.findViewById(R.id.btnLuu);
         progressAnhCoSo = v.findViewById(R.id.progressAnhCoSo);
         progressAnhCn = v.findViewById(R.id.progressAnhCn);
@@ -224,20 +260,20 @@ public class CreateSupplierFragment extends Fragment {
     private void taiAnh(Uri uri, boolean laCoSo) {
         if (uri == null) return;
         ProgressBar p = laCoSo ? progressAnhCoSo : progressAnhCn;
-        Button b = laCoSo ? btnChonAnhCoSo : btnChonAnhCn;
+        View view = getView();
         TextInputEditText edt = laCoSo ? edtAnhCoSo : edtAnhCn;
         ImageView iv = laCoSo ? ivAnhCoSo : ivAnhCn;
 
         p.setVisibility(View.VISIBLE);
-        b.setEnabled(false);
+        capNhatNut();
         anhRepo.taiLen(uri, "nha-cung-cap", new ApiResult<String>() {
             @Override
             public void thanhCong(String url) {
-                if (!isAdded()) return;
+                if (!isAdded() || getView() != view) return;
                 p.setVisibility(View.GONE);
-                b.setEnabled(true);
+                capNhatNut();
                 edt.setText(url);
-                xemTruocAnh(url, iv);
+                xemTruocAnh(url, edt, iv);
             }
 
             @Override
@@ -247,15 +283,15 @@ public class CreateSupplierFragment extends Fragment {
 
             @Override
             public void loi(String thongDiep) {
-                if (!isAdded()) return;
+                if (!isAdded() || getView() != view) return;
                 p.setVisibility(View.GONE);
-                b.setEnabled(true);
+                capNhatNut();
                 ScreenLayout.baoSnackbar(CreateSupplierFragment.this, thongDiep);
             }
         });
     }
 
-    private void xemTruocAnh(String url, ImageView iv) {
+    private void xemTruocAnh(String url, TextInputEditText edt, ImageView iv) {
         if (!FormValidation.laUrlWeb(url)) {
             iv.setVisibility(View.GONE);
             return;
@@ -263,7 +299,7 @@ public class CreateSupplierFragment extends Fragment {
         anhRepo.tai(url, new ApiResult<Bitmap>() {
             @Override
             public void thanhCong(Bitmap bmp) {
-                if (!isAdded()) return;
+                if (!isAdded() || !url.equals(chuoi(edt))) return;
                 iv.setImageBitmap(bmp);
                 iv.setVisibility(View.VISIBLE);
             }
@@ -277,7 +313,7 @@ public class CreateSupplierFragment extends Fragment {
     }
 
     private void gui() {
-        if (dangLuu) return;
+        if (!btnLuu.isEnabled()) return;
         xoaLoi();
 
         String ten = chuoi(edtTen);
@@ -318,53 +354,104 @@ public class CreateSupplierFragment extends Fragment {
             return;
         }
 
-        String loaiCn = chuoi(edtLoaiCn);
-        String soHieu = chuoi(edtSoHieuCn);
-        String cap = chuoi(edtNgayCap);
-        String hetHan = chuoi(edtNgayHetHan);
-        String anhCn = chuoi(edtAnhCn);
-        boolean coNhapCn = !soHieu.isEmpty() || !cap.isEmpty() || !hetHan.isEmpty() || !anhCn.isEmpty();
-
-        List<CreateSupplierRequest.Certificate> dsCn = Collections.emptyList();
-        if (coNhapCn) {
-            if (loaiCn.isEmpty()) {
-                tilLoaiCn.setError(getString(R.string.loi_loai_cn_trong));
-                edtLoaiCn.requestFocus();
+        List<CreateSupplierRequest.Certificate> dsCn = new ArrayList<>(chungNhanDaThem);
+        if (coChungNhanDangNhap()) {
+            if (dsCn.size() >= SO_CHUNG_NHAN_TOI_DA) {
+                ScreenLayout.baoSnackbar(this, getString(R.string.loi_so_chung_nhan_toi_da, SO_CHUNG_NHAN_TOI_DA));
                 return;
             }
-            if (soHieu.isEmpty()) {
-                tilSoHieuCn.setError(getString(R.string.loi_so_hieu_cn_trong));
-                edtSoHieuCn.requestFocus();
-                return;
-            }
-            if (cap.isEmpty()) {
-                tilNgayCap.setError(getString(R.string.loi_ngay_cap_trong));
-                edtNgayCap.requestFocus();
-                return;
-            }
-            if (!hetHan.isEmpty() && !FormValidation.sauNgay(hetHan, cap)) {
-                tilNgayHetHan.setError(getString(R.string.loi_het_han_truoc_ngay_cap));
-                edtNgayHetHan.requestFocus();
-                return;
-            }
-            if (!anhCn.isEmpty() && !FormValidation.laUrlWeb(anhCn)) {
-                tilAnhCn.setError(getString(R.string.loi_anh_url_sai));
-                edtAnhCn.requestFocus();
-                return;
-            }
-            dsCn = Collections.singletonList(new CreateSupplierRequest.Certificate(
-                    loaiCn,
-                    soHieu,
-                    cap,
-                    hetHan.isEmpty() ? null : hetHan,
-                    anhCn.isEmpty() ? null : anhCn));
+            CreateSupplierRequest.Certificate cn = docChungNhan();
+            if (cn == null) return;
+            dsCn.add(cn);
         }
 
-        datDangLuu(true);
         viewModel.tao(new CreateSupplierRequest(
                 ten, daiDien, sdt, diaChi, vungIdDaChon,
                 anhCoSo.isEmpty() ? null : anhCoSo,
                 dsCn));
+    }
+
+    private boolean coChungNhanDangNhap() {
+        String loai = chuoi(edtLoaiCn);
+        return (!loai.isEmpty() && !loai.equals(getString(R.string.loai_cn_mac_dinh)))
+                || !chuoi(edtSoHieuCn).isEmpty() || ngayCap != null || ngayHetHan != null
+                || !chuoi(edtAnhCn).isEmpty();
+    }
+
+    @Nullable
+    private CreateSupplierRequest.Certificate docChungNhan() {
+        String loai = chuoi(edtLoaiCn);
+        String soHieu = chuoi(edtSoHieuCn);
+        String anh = chuoi(edtAnhCn);
+        if (loai.isEmpty()) {
+            tilLoaiCn.setError(getString(R.string.loi_loai_cn_trong));
+            edtLoaiCn.requestFocus();
+            return null;
+        }
+        if (soHieu.isEmpty()) {
+            tilSoHieuCn.setError(getString(R.string.loi_so_hieu_cn_trong));
+            edtSoHieuCn.requestFocus();
+            return null;
+        }
+        for (CreateSupplierRequest.Certificate cn : chungNhanDaThem) {
+            if (cn.loai.equals(loai) && cn.soHieu.equals(soHieu)) {
+                tilSoHieuCn.setError(getString(R.string.loi_chung_nhan_trung));
+                edtSoHieuCn.requestFocus();
+                return null;
+            }
+        }
+        if (ngayCap == null) {
+            tilNgayCap.setError(getString(R.string.loi_ngay_cap_trong));
+            return null;
+        }
+        if (ngayHetHan != null && !FormValidation.sauNgay(ngayHetHan, ngayCap)) {
+            tilNgayHetHan.setError(getString(R.string.loi_het_han_truoc_ngay_cap));
+            return null;
+        }
+        if (!anh.isEmpty() && !FormValidation.laUrlWeb(anh)) {
+            tilAnhCn.setError(getString(R.string.loi_anh_url_sai));
+            edtAnhCn.requestFocus();
+            return null;
+        }
+        return new CreateSupplierRequest.Certificate(loai, soHieu, ngayCap, ngayHetHan, anh.isEmpty() ? null : anh);
+    }
+
+    private void themChungNhan() {
+        xoaLoiChungNhan();
+        if (chungNhanDaThem.size() >= SO_CHUNG_NHAN_TOI_DA) {
+            ScreenLayout.baoSnackbar(this, getString(R.string.loi_so_chung_nhan_toi_da, SO_CHUNG_NHAN_TOI_DA));
+            return;
+        }
+        CreateSupplierRequest.Certificate cn = docChungNhan();
+        if (cn == null) return;
+        chungNhanDaThem.add(cn);
+        ngayCap = null;
+        ngayHetHan = null;
+        edtLoaiCn.setText(R.string.loai_cn_mac_dinh);
+        edtSoHieuCn.setText(null);
+        edtNgayCap.setText(null);
+        edtNgayHetHan.setText(null);
+        edtAnhCn.setText(null);
+        ivAnhCn.setImageDrawable(null);
+        ivAnhCn.setVisibility(View.GONE);
+        hienChungNhanDaThem();
+    }
+
+    private void hienChungNhanDaThem() {
+        nhomChungNhan.removeAllViews();
+        for (CreateSupplierRequest.Certificate cn : chungNhanDaThem) {
+            Chip chip = new Chip(requireContext());
+            chip.setText(getString(R.string.nhan_chung_nhan_da_them, cn.loai, cn.soHieu));
+            chip.setCheckable(false);
+            chip.setCloseIconVisible(true);
+            chip.setCloseIconContentDescription(getString(R.string.xoa_chung_nhan, cn.soHieu));
+            chip.setEnabled(!dangLuu);
+            chip.setOnCloseIconClickListener(v -> {
+                chungNhanDaThem.remove(cn);
+                hienChungNhanDaThem();
+            });
+            nhomChungNhan.addView(chip);
+        }
     }
 
     private void hienLoiBackend(CreateSupplierViewModel.LoiGui loi) {
@@ -378,13 +465,21 @@ public class CreateSupplierFragment extends Fragment {
             tvLoiVung.setVisibility(View.VISIBLE);
         }
         if (m.containsKey("anhCoSoUrl")) tilAnhCoSo.setError(m.get("anhCoSoUrl"));
-        if (m.containsKey("chungNhan[0].loai")) tilLoaiCn.setError(m.get("chungNhan[0].loai"));
-        if (m.containsKey("chungNhan[0].soHieu")) tilSoHieuCn.setError(m.get("chungNhan[0].soHieu"));
-        if (m.containsKey("chungNhan[0].ngayCap")) tilNgayCap.setError(m.get("chungNhan[0].ngayCap"));
-        if (m.containsKey("chungNhan[0].ngayHetHan")) tilNgayHetHan.setError(m.get("chungNhan[0].ngayHetHan"));
-        if (m.containsKey("chungNhan[0].anhUrl")) tilAnhCn.setError(m.get("chungNhan[0].anhUrl"));
+        String truongCn = "chungNhan[" + chungNhanDaThem.size() + "].";
+        if (m.containsKey(truongCn + "loai")) tilLoaiCn.setError(m.get(truongCn + "loai"));
+        if (m.containsKey(truongCn + "soHieu")) tilSoHieuCn.setError(m.get(truongCn + "soHieu"));
+        if (m.containsKey(truongCn + "ngayCap")) tilNgayCap.setError(m.get(truongCn + "ngayCap"));
+        if (m.containsKey(truongCn + "ngayHetHan")) tilNgayHetHan.setError(m.get(truongCn + "ngayHetHan"));
+        if (m.containsKey(truongCn + "anhUrl")) tilAnhCn.setError(m.get(truongCn + "anhUrl"));
         if (m.isEmpty() && loi.thongDiep != null) {
             ScreenLayout.baoSnackbar(this, loi.thongDiep);
+        } else {
+            for (Map.Entry<String, String> loiTruong : m.entrySet()) {
+                if (loiTruong.getKey().startsWith("chungNhan") && !loiTruong.getKey().startsWith(truongCn)) {
+                    ScreenLayout.baoSnackbar(this, loiTruong.getValue());
+                    break;
+                }
+            }
         }
     }
 
@@ -395,6 +490,10 @@ public class CreateSupplierFragment extends Fragment {
         tilDiaChi.setError(null);
         tvLoiVung.setVisibility(View.GONE);
         tilAnhCoSo.setError(null);
+        xoaLoiChungNhan();
+    }
+
+    private void xoaLoiChungNhan() {
         tilLoaiCn.setError(null);
         tilSoHieuCn.setError(null);
         tilNgayCap.setError(null);
@@ -402,10 +501,13 @@ public class CreateSupplierFragment extends Fragment {
         tilAnhCn.setError(null);
     }
 
-    private void datDangLuu(boolean b) {
-        dangLuu = b;
-        btnLuu.setEnabled(!b);
-        progressLuu.setVisibility(b ? View.VISIBLE : View.GONE);
+    private void capNhatNut() {
+        boolean dangTaiAnhCoSo = progressAnhCoSo.getVisibility() == View.VISIBLE;
+        boolean dangTaiAnhCn = progressAnhCn.getVisibility() == View.VISIBLE;
+        btnChonAnhCoSo.setEnabled(!dangLuu && !dangTaiAnhCoSo);
+        btnChonAnhCn.setEnabled(!dangLuu && !dangTaiAnhCn);
+        btnThemChungNhan.setEnabled(!dangLuu && !dangTaiAnhCn);
+        btnLuu.setEnabled(!dangLuu && !dangTaiAnhCoSo && !dangTaiAnhCn);
     }
 
     private String chuoi(TextInputEditText edt) {
