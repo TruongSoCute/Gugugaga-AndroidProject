@@ -27,6 +27,11 @@
     <dimen name="anh_nho">60dp</dimen>
     <dimen name="vong_thu_tu">32dp</dimen>
     <dimen name="vong_avatar">56dp</dimen>
+    <dimen name="vong_avatar_the">44dp</dimen>
+    <dimen name="anh_the_sp">68dp</dimen>
+    <dimen name="chu_nhan">11.5sp</dimen>
+    <dimen name="chu_gia">15sp</dimen>
+    <dimen name="khoang_tag">6dp</dimen>
     <dimen name="vong_icon_menu">42dp</dimen>
     <dimen name="bieu_do_cao_dong">42dp</dimen>
     <dimen name="bieu_do_cao_cot">16dp</dimen>

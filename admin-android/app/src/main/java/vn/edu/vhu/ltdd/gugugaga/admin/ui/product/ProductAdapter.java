@@ -2,6 +2,8 @@ package vn.edu.vhu.ltdd.gugugaga.admin.ui.product;
 
 import android.content.Context;
 import android.graphics.Bitmap;
+import android.graphics.drawable.Drawable;
+import android.graphics.drawable.InsetDrawable;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
@@ -10,7 +12,7 @@ import android.widget.ImageView;
 import android.widget.TextView;
 
 import androidx.annotation.NonNull;
-import androidx.core.content.ContextCompat;
+import androidx.appcompat.content.res.AppCompatResources;
 import androidx.recyclerview.widget.RecyclerView;
 
 import java.util.ArrayList;
@@ -75,7 +77,7 @@ public class ProductAdapter extends RecyclerView.Adapter<ProductAdapter.ViewHold
         // Tải ảnh sản phẩm qua bộ nhớ đệm; kiểm tra tag để tránh nhảy ảnh khi cuộn nhanh.
         String url = sp.anhUrl;
         h.ivAnh.setTag(url);
-        h.ivAnh.setImageResource(R.drawable.ic_launcher_foreground);
+        hienAnhMacDinh(h.ivAnh);
         if (url != null && !url.isEmpty() && anhRepo != null) {
             anhRepo.tai(url, new ApiResult<Bitmap>() {
                 @Override
@@ -100,7 +102,6 @@ public class ProductAdapter extends RecyclerView.Adapter<ProductAdapter.ViewHold
         if (sp.hangSao != null) {
             h.tvHangSao.setVisibility(View.VISIBLE);
             h.tvHangSao.setText(ctx.getString(R.string.hang_sao, sp.hangSao));
-            h.tvHangSao.setTextColor(ContextCompat.getColor(ctx, R.color.vang_cho_duyet));
         } else {
             h.tvHangSao.setVisibility(View.GONE);
         }
@@ -119,6 +120,13 @@ public class ProductAdapter extends RecyclerView.Adapter<ProductAdapter.ViewHold
         h.hangNut.setVisibility(hienNut ? View.VISIBLE : View.GONE);
         h.btnDuyet.setOnClickListener(v -> hanhDong.onDuyet(sp));
         h.btnTuChoi.setOnClickListener(v -> hanhDong.onTuChoi(sp));
+    }
+
+    /** Biểu tượng hộp hàng khi chưa có ảnh/ảnh lỗi (không dùng logo app làm ảnh sản phẩm). */
+    private void hienAnhMacDinh(ImageView iv) {
+        int dem = Math.round(iv.getResources().getDisplayMetrics().density * 18);
+        Drawable icon = AppCompatResources.getDrawable(iv.getContext(), R.drawable.ic_product_placeholder);
+        iv.setImageDrawable(icon == null ? null : new InsetDrawable(icon, dem));
     }
 
     @Override

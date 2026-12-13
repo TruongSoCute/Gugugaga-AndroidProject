@@ -16,6 +16,7 @@ import java.util.List;
 import vn.edu.vhu.ltdd.gugugaga.admin.AppConfig;
 import vn.edu.vhu.ltdd.gugugaga.admin.R;
 import vn.edu.vhu.ltdd.gugugaga.admin.model.User;
+import vn.edu.vhu.ltdd.gugugaga.admin.ui.common.Animations;
 import vn.edu.vhu.ltdd.gugugaga.admin.ui.common.LoadMoreScrollListener;
 import vn.edu.vhu.ltdd.gugugaga.admin.ui.common.StatusBadge;
 
@@ -51,6 +52,7 @@ public class AccountAdapter extends RecyclerView.Adapter<AccountAdapter.ViewHold
         User u = danhSach.get(position);
         Context ctx = h.itemView.getContext();
         h.tvHoTen.setText(u.hoTen);
+        h.tvAvatar.setText(chuCaiDau(u.hoTen, u.email));
         h.tvEmail.setText(u.email);
 
         String vaiTroText = tenVaiTro(ctx, u.vaiTro);
@@ -71,6 +73,22 @@ public class AccountAdapter extends RecyclerView.Adapter<AccountAdapter.ViewHold
         h.btnKhoaMo.setOnClickListener(v -> khiKhoaMo.thucHien(u));
     }
 
+    /** Chữ cái đầu của từ cuối trong tên (bỏ phần trong ngoặc, bỏ từ không bắt đầu bằng chữ); thiếu tên thì lấy email. */
+    private String chuCaiDau(String hoTen, String email) {
+        String ten = hoTen == null ? "" : hoTen.replaceAll("\\(.*?\\)", " ").trim();
+        String[] tu = ten.split("\\s+");
+        for (int i = tu.length - 1; i >= 0; i--) {
+            if (!tu[i].isEmpty() && Character.isLetter(tu[i].codePointAt(0))) {
+                return tu[i].substring(0, tu[i].offsetByCodePoints(0, 1)).toUpperCase();
+            }
+        }
+        String e = email == null ? "" : email.trim();
+        if (!e.isEmpty() && Character.isLetter(e.codePointAt(0))) {
+            return e.substring(0, e.offsetByCodePoints(0, 1)).toUpperCase();
+        }
+        return "?";
+    }
+
     private String tenVaiTro(Context ctx, String vaiTro) {
         if (AppConfig.VAI_TRO_QUAN_TRI.equals(vaiTro)) return ctx.getString(R.string.vai_tro_quan_tri);
         if (AppConfig.VAI_TRO_NHAN_VIEN.equals(vaiTro)) return ctx.getString(R.string.vai_tro_nhan_vien);
@@ -84,11 +102,13 @@ public class AccountAdapter extends RecyclerView.Adapter<AccountAdapter.ViewHold
     }
 
     static class ViewHolder extends RecyclerView.ViewHolder {
-        final TextView tvHoTen, tvTrangThai, tvEmail, tvVaiTroSdt;
+        final TextView tvAvatar, tvHoTen, tvTrangThai, tvEmail, tvVaiTroSdt;
         final Button btnKhoaMo;
 
         ViewHolder(@NonNull View v) {
             super(v);
+            Animations.ganNhanNhe(v);
+            tvAvatar = v.findViewById(R.id.tvAvatar);
             tvHoTen = v.findViewById(R.id.tvHoTen);
             tvTrangThai = v.findViewById(R.id.tvTrangThai);
             tvEmail = v.findViewById(R.id.tvEmail);

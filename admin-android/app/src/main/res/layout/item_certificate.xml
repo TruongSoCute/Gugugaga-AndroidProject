@@ -30,6 +30,9 @@
             android:id="@+id/tvLoaiChungNhan"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
+            android:ellipsize="end"
+            android:maxLines="2"
+            android:textAppearance="?attr/textAppearanceTitleSmall"
             android:textColor="@color/chu_chinh"
             android:textStyle="bold" />
 
@@ -43,10 +46,16 @@
 
         <TextView
             android:id="@+id/tvHieuLuc"
-            android:layout_width="match_parent"
+            android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginTop="2dp"
-            android:textSize="@dimen/chu_nho"
+            android:layout_marginTop="@dimen/khoang_xs"
+            android:background="@drawable/bg_status_badge"
+            android:backgroundTint="@color/nen_nhap"
+            android:paddingStart="8dp"
+            android:paddingTop="3dp"
+            android:paddingEnd="8dp"
+            android:paddingBottom="3dp"
+            android:textSize="@dimen/chu_nhan"
             android:textStyle="bold" />
     </LinearLayout>
 </LinearLayout>

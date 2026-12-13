@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Thẻ hồ sơ NCC tinh gọn: gom 2 tag (trạng thái + nguồn gửi) trên 1 hàng. -->
+<!-- Thẻ hồ sơ NCC: ảnh cơ sở bo góc bên trái + tên, người đại diện · vùng, 2 tag (trạng thái + nguồn gửi). -->
 <com.google.android.material.card.MaterialCardView xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     style="@style/TheDong"
     android:layout_width="match_parent"
     android:layout_height="wrap_content">
@@ -9,58 +10,87 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:orientation="vertical"
-        android:padding="@dimen/khoang_md">
+        android:padding="@dimen/khoang_sm_md">
 
-        <TextView
-            android:id="@+id/tvTen"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:ellipsize="end"
-            android:maxLines="1"
-            android:textAppearance="?attr/textAppearanceTitleMedium"
-            android:textColor="@color/chu_chinh"
-            android:textStyle="bold" />
-
-        <TextView
-            android:id="@+id/tvVung"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="3dp"
-            android:ellipsize="end"
-            android:maxLines="1"
-            android:textColor="@color/chu_phu"
-            android:textSize="@dimen/chu_nho" />
-
-        <!-- 2 tag (Trạng thái + App Client) nằm cạnh nhau trên 1 hàng -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="@dimen/khoang_sm"
             android:gravity="center_vertical"
             android:orientation="horizontal">
 
-            <TextView
-                android:id="@+id/tvTrangThai"
-                style="@style/StatusBadge"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content" />
+            <com.google.android.material.imageview.ShapeableImageView
+                android:id="@+id/ivAnh"
+                android:layout_width="@dimen/anh_the_sp"
+                android:layout_height="@dimen/anh_the_sp"
+                android:background="@color/nen_nhap"
+                android:contentDescription="@string/mo_ta_anh_co_so"
+                android:scaleType="centerCrop"
+                app:shapeAppearanceOverlay="@style/HinhAnhBoGoc" />
 
-            <TextView
-                android:id="@+id/tvTuGui"
-                android:layout_width="wrap_content"
+            <LinearLayout
+                android:layout_width="0dp"
                 android:layout_height="wrap_content"
-                android:layout_marginStart="6dp"
-                android:background="@drawable/bg_status_badge"
-                android:backgroundTint="@color/xanh_duong_nen"
-                android:paddingStart="9dp"
-                android:paddingTop="4dp"
-                android:paddingEnd="9dp"
-                android:paddingBottom="4dp"
-                android:text="@string/ncc_tu_gui"
-                android:textColor="@color/xanh_duong_chu"
-                android:textSize="@dimen/chu_nho"
-                android:textStyle="bold"
-                android:visibility="gone" />
+                android:layout_marginStart="@dimen/khoang_sm_md"
+                android:layout_weight="1"
+                android:orientation="vertical">
+
+                <TextView
+                    android:id="@+id/tvTen"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:ellipsize="end"
+                    android:maxLines="1"
+                    android:textAppearance="?attr/textAppearanceTitleMedium"
+                    android:textColor="@color/chu_chinh"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:id="@+id/tvVung"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="2dp"
+                    android:ellipsize="end"
+                    android:maxLines="1"
+                    android:textColor="@color/chu_phu"
+                    android:textSize="@dimen/chu_nho" />
+
+                <!-- 2 tag (Trạng thái + App Client) nằm cạnh nhau trên 1 hàng -->
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/khoang_sm"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
+
+                    <TextView
+                        android:id="@+id/tvTrangThai"
+                        style="@style/StatusBadge"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:paddingStart="8dp"
+                        android:paddingTop="3dp"
+                        android:paddingEnd="8dp"
+                        android:paddingBottom="3dp"
+                        android:textSize="@dimen/chu_nhan" />
+
+                    <TextView
+                        android:id="@+id/tvTuGui"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="@dimen/khoang_tag"
+                        android:background="@drawable/bg_status_badge"
+                        android:backgroundTint="@color/xanh_duong_nen"
+                        android:paddingStart="8dp"
+                        android:paddingTop="3dp"
+                        android:paddingEnd="8dp"
+                        android:paddingBottom="3dp"
+                        android:text="@string/ncc_tu_gui"
+                        android:textColor="@color/xanh_duong_chu"
+                        android:textSize="@dimen/chu_nhan"
+                        android:textStyle="bold"
+                        android:visibility="gone" />
+                </LinearLayout>
+            </LinearLayout>
         </LinearLayout>
 
         <TextView
