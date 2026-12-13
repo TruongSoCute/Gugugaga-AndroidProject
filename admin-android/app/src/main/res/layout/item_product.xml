@@ -20,8 +20,8 @@
 
             <com.google.android.material.imageview.ShapeableImageView
                 android:id="@+id/ivAnh"
-                android:layout_width="68dp"
-                android:layout_height="68dp"
+                android:layout_width="@dimen/anh_the_sp"
+                android:layout_height="@dimen/anh_the_sp"
                 android:background="@color/nen_nhap"
                 android:contentDescription="@string/mo_ta_anh_sp"
                 android:scaleType="centerCrop"
@@ -71,14 +71,14 @@
                         android:maxLines="1"
                         android:textAppearance="?attr/textAppearanceTitleSmall"
                         android:textColor="@color/chu_chinh"
-                        android:textSize="15sp"
+                        android:textSize="@dimen/chu_gia"
                         android:textStyle="bold" />
 
                     <TextView
                         android:id="@+id/tvHangSao"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:layout_marginStart="6dp"
+                        android:layout_marginStart="@dimen/khoang_tag"
                         android:background="@drawable/bg_status_badge"
                         android:backgroundTint="@color/vang_ocop_nhat"
                         android:paddingStart="8dp"
@@ -86,7 +86,7 @@
                         android:paddingEnd="8dp"
                         android:paddingBottom="3dp"
                         android:textColor="@color/vang_cho_duyet"
-                        android:textSize="11.5sp"
+                        android:textSize="@dimen/chu_nhan"
                         android:textStyle="bold" />
 
                     <TextView
@@ -94,12 +94,12 @@
                         style="@style/StatusBadge"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:layout_marginStart="6dp"
+                        android:layout_marginStart="@dimen/khoang_tag"
                         android:paddingStart="8dp"
                         android:paddingTop="3dp"
                         android:paddingEnd="8dp"
                         android:paddingBottom="3dp"
-                        android:textSize="11.5sp" />
+                        android:textSize="@dimen/chu_nhan" />
                 </LinearLayout>
             </LinearLayout>
         </LinearLayout>
