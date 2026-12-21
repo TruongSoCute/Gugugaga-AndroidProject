@@ -49,7 +49,12 @@ public class FormValidationTest {
         assertTrue(FormValidation.laUrlWeb("http://10.0.2.2:3000/a.png"));
         assertFalse(FormValidation.laUrlWeb("ftp://x"));
         assertFalse(FormValidation.laUrlWeb("https://"));
+        assertFalse(FormValidation.laUrlWeb("http://"));
         assertFalse(FormValidation.laUrlWeb("https://a b.vn"));
+        assertTrue(FormValidation.laUrlWeb("  https://example.com/a.jpg  ")); // khoảng trắng hai đầu được trim
+        StringBuilder urlQuaDai = new StringBuilder("https://example.com/");
+        for (int i = 0; i < 2000; i++) urlQuaDai.append('a');
+        assertFalse(FormValidation.laUrlWeb(urlQuaDai.toString()));
         assertFalse(FormValidation.laUrlWeb("anh.jpg"));
         assertFalse(FormValidation.laUrlWeb(""));
         assertFalse(FormValidation.laUrlWeb(null));
@@ -58,8 +63,10 @@ public class FormValidationTest {
     @Test
     public void hanSuDungPhaiSauNgaySanXuat() {
         assertTrue(FormValidation.sauNgay("2027-03-02", "2026-03-02"));
+        assertTrue(FormValidation.sauNgay("2026-04-01", "2026-03-31"));
         assertFalse(FormValidation.sauNgay("2026-03-02", "2026-03-02")); // bằng nhau cũng sai
         assertFalse(FormValidation.sauNgay("2026-03-01", "2026-03-02"));
+        assertFalse(FormValidation.sauNgay("2026-03-02", null));
         assertFalse(FormValidation.sauNgay(null, "2026-03-02"));
     }
 }
