@@ -68,6 +68,12 @@
     <string name="nut_dong_y">Đồng ý</string>
     <string name="nut_them">Thêm</string>
     <string name="nut_chia_se">Chia sẻ đường dẫn</string>
+    <string name="nut_tai_anh_qr">Tải ảnh QR</string>
+    <string name="da_tai_anh_qr">Đã lưu ảnh QR: %1$s</string>
+    <string name="loi_tai_anh_qr">Không lưu được ảnh QR vào thiết bị.</string>
+    <string name="tieu_de_the_qr">OCOP GUGUGAGA</string>
+    <string name="nhan_id_lo">ID lô: #%1$d</string>
+    <string name="nhan_ma_truy_xuat_the">Mã: %1$s</string>
     <string name="nut_thu_hoi">Thu hồi duyệt</string>
     <string name="loi_khong_co_ung_dung">Máy không có ứng dụng phù hợp để mở.</string>
     <string name="loi_tai_anh">Không tải được ảnh.</string>

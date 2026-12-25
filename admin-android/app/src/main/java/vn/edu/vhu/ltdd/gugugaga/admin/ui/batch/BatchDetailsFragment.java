@@ -42,7 +42,7 @@ public class BatchDetailsFragment extends Fragment {
     private TextView tvMa, tvDuongDan, tvTenSanPham, tvTrangThaiSanPham, tvNgay, tvSoLuong, tvVung,
             tvNguoiSanXuat, tvGhiChu, tvChuaCoBuoc;
     private LinearLayout dsBuoc;
-    private Button btnThemBuoc;
+    private Button btnThemBuoc, btnTaiAnhQr;
 
     public static BatchDetailsFragment newInstance(int id) {
         BatchDetailsFragment f = new BatchDetailsFragment();
@@ -81,6 +81,7 @@ public class BatchDetailsFragment extends Fragment {
                         b.getString(AddStepDialog.KEY_THOI_DIEM), b.getString(AddStepDialog.KEY_MO_TA),
                         b.getString(AddStepDialog.KEY_ANH_URL))));
         btnThemBuoc.setOnClickListener(v -> new AddStepDialog().show(getChildFragmentManager(), "them_buoc"));
+        btnTaiAnhQr.setOnClickListener(v -> taiAnhQr());
         view.findViewById(R.id.btnChiaSe).setOnClickListener(v -> chiaSe());
 
         viewModel.batDau(requireArguments().getInt(ARG_ID));
@@ -102,6 +103,7 @@ public class BatchDetailsFragment extends Fragment {
         tvChuaCoBuoc = v.findViewById(R.id.tvChuaCoBuoc);
         dsBuoc = v.findViewById(R.id.dsBuoc);
         btnThemBuoc = v.findViewById(R.id.btnThemBuoc);
+        btnTaiAnhQr = v.findViewById(R.id.btnTaiAnhQr);
     }
 
     private void hienThi(UiState<ProductionBatch> tt) {
@@ -147,6 +149,30 @@ public class BatchDetailsFragment extends Fragment {
             ScreenLayout.hienAnh(this, v.findViewById(R.id.ivAnhBuoc), b.anhUrl);
             dsBuoc.addView(v);
         }
+    }
+
+    /** Vẽ thẻ QR (QR, tên sản phẩm, ID lô, mã truy xuất) và lưu thành ảnh PNG trên máy. */
+    private void taiAnhQr() {
+        UiState<ProductionBatch> tt = viewModel.getChiTiet().getValue();
+        if (tt == null || tt.duLieu == null) return;
+        ProductionBatch lo = tt.duLieu;
+        android.content.Context appCtx = requireContext().getApplicationContext();
+        btnTaiAnhQr.setEnabled(false);
+        new Thread(() -> {
+            Bitmap theQr = BatchQrCard.taoAnhThe(appCtx, lo);
+            String tenTep = BatchQrCard.taoTenTep(lo.id, lo.maTruyXuat);
+            String duongDan = theQr == null ? null : BatchQrCard.luuVaoThietBi(appCtx, theQr, tenTep);
+            if (theQr != null) theQr.recycle();
+            new android.os.Handler(android.os.Looper.getMainLooper()).post(() -> {
+                if (!isAdded() || getView() == null) return;
+                btnTaiAnhQr.setEnabled(true);
+                if (duongDan != null) {
+                    ScreenLayout.baoSnackbar(this, getString(R.string.da_tai_anh_qr, duongDan));
+                } else {
+                    ScreenLayout.baoSnackbar(this, getString(R.string.loi_tai_anh_qr));
+                }
+            });
+        }).start();
     }
 
     /** Intent ngầm định ACTION_SEND bọc createChooser và try-catch (Lab A5). */
