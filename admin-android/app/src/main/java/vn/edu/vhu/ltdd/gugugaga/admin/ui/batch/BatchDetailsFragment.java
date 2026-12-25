@@ -1,6 +1,9 @@
 package vn.edu.vhu.ltdd.gugugaga.admin.ui.batch;
 
 import android.content.ActivityNotFoundException;
+import android.content.ClipData;
+import android.content.ClipboardManager;
+import android.content.Context;
 import android.content.Intent;
 import android.graphics.Bitmap;
 import android.os.Bundle;
@@ -82,6 +85,8 @@ public class BatchDetailsFragment extends Fragment {
                         b.getString(AddStepDialog.KEY_ANH_URL))));
         btnThemBuoc.setOnClickListener(v -> new AddStepDialog().show(getChildFragmentManager(), "them_buoc"));
         btnTaiAnhQr.setOnClickListener(v -> taiAnhQr());
+        view.findViewById(R.id.btnSaoChepDuongDan).setOnClickListener(v -> saoChepDuongDan());
+        view.findViewById(R.id.khungDuongDan).setOnClickListener(v -> saoChepDuongDan());
         view.findViewById(R.id.btnChiaSe).setOnClickListener(v -> chiaSe());
 
         viewModel.batDau(requireArguments().getInt(ARG_ID));
@@ -148,6 +153,19 @@ public class BatchDetailsFragment extends Fragment {
             tvMoTa.setText(b.moTa);
             ScreenLayout.hienAnh(this, v.findViewById(R.id.ivAnhBuoc), b.anhUrl);
             dsBuoc.addView(v);
+        }
+    }
+
+    /** Sao chép đường dẫn truy xuất của lô vào bộ nhớ tạm và báo kết quả. */
+    private void saoChepDuongDan() {
+        UiState<ProductionBatch> tt = viewModel.getChiTiet().getValue();
+        if (tt == null || tt.duLieu == null || tt.duLieu.duongDanTruyXuat == null) return;
+        ClipboardManager cb = (ClipboardManager) requireContext().getSystemService(Context.CLIPBOARD_SERVICE);
+        if (cb != null) {
+            cb.setPrimaryClip(ClipData.newPlainText(
+                    getString(R.string.mo_ta_sao_chep_duong_dan),
+                    tt.duLieu.duongDanTruyXuat));
+            ScreenLayout.baoSnackbar(this, getString(R.string.da_sao_chep_duong_dan));
         }
     }
 

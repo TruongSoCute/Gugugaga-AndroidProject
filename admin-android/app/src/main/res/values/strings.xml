@@ -67,7 +67,9 @@
     <string name="danh_sach_trong_chung">Không có dữ liệu.</string>
     <string name="nut_dong_y">Đồng ý</string>
     <string name="nut_them">Thêm</string>
-    <string name="nut_chia_se">Chia sẻ đường dẫn</string>
+    <string name="nut_chia_se">Chia sẻ</string>
+    <string name="mo_ta_sao_chep_duong_dan">Sao chép đường dẫn</string>
+    <string name="da_sao_chep_duong_dan">Đã sao chép đường dẫn</string>
     <string name="nut_tai_anh_qr">Tải ảnh QR</string>
     <string name="da_tai_anh_qr">Đã lưu ảnh QR: %1$s</string>
     <string name="loi_tai_anh_qr">Không lưu được ảnh QR vào thiết bị.</string>
