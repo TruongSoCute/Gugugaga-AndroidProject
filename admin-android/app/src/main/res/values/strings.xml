@@ -183,6 +183,8 @@
 
     <!-- Lô và QR -->
     <string name="trong_lo">Chưa có lô sản xuất nào.</string>
+    <string name="khong_tim_thay_lo">Không tìm thấy lô sản xuất phù hợp.</string>
+    <string name="hint_tim_kiem_lo">Tìm theo tên SP, mã lô, vùng…</string>
     <string name="nut_tao_lo">Tạo lô</string>
     <string name="nsx_hsd">NSX %1$s · HSD %2$s</string>
     <string name="ton_ngan">%1$d/%2$d</string>
