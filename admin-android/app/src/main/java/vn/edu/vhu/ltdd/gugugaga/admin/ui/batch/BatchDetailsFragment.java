@@ -127,7 +127,9 @@ public class BatchDetailsFragment extends Fragment {
         StatusBadge.gan(tvTrangThaiSanPham, lo.trangThaiSanPham);
         tvNgay.setText(getString(R.string.nsx_hsd, Formatting.ngay(lo.ngaySanXuat), Formatting.ngay(lo.hanSuDung)));
         tvSoLuong.setText(getString(R.string.so_luong_con, lo.soLuongCon, lo.soLuong));
-        tvVung.setText(getString(R.string.vung_nguyen_lieu, lo.tenVung));
+        boolean coVung = lo.tenVung != null && !lo.tenVung.trim().isEmpty();
+        tvVung.setVisibility(coVung ? View.VISIBLE : View.GONE);
+        if (coVung) tvVung.setText(getString(R.string.vung_nguyen_lieu, lo.tenVung));
         tvNguoiSanXuat.setText(getString(R.string.nguoi_san_xuat, lo.nguoiSanXuat));
         boolean coGhiChu = lo.ghiChu != null && !lo.ghiChu.isEmpty();
         tvGhiChu.setVisibility(coGhiChu ? View.VISIBLE : View.GONE);
@@ -149,8 +151,9 @@ public class BatchDetailsFragment extends Fragment {
             ((TextView) v.findViewById(R.id.tvTenBuoc)).setText(b.tenBuoc);
             ((TextView) v.findViewById(R.id.tvThoiDiemBuoc)).setText(Formatting.thoiDiem(b.thoiDiem));
             TextView tvMoTa = v.findViewById(R.id.tvMoTaBuoc);
-            tvMoTa.setVisibility(b.moTa == null ? View.GONE : View.VISIBLE);
-            tvMoTa.setText(b.moTa);
+            boolean coMoTa = b.moTa != null && !b.moTa.trim().isEmpty();
+            tvMoTa.setVisibility(coMoTa ? View.VISIBLE : View.GONE);
+            tvMoTa.setText(coMoTa ? b.moTa.trim() : "");
             ScreenLayout.hienAnh(this, v.findViewById(R.id.ivAnhBuoc), b.anhUrl);
             dsBuoc.addView(v);
         }
