@@ -16,7 +16,7 @@
         android:layout_marginEnd="@dimen/khoang_md"
         android:layout_marginBottom="@dimen/khoang_xs"
         android:hint="@string/hint_tim_kiem_lo"
-        app:boxBackgroundColor="@color/nen_icon"
+        app:boxBackgroundColor="@color/nen_the"
         app:boxCornerRadiusBottomEnd="12dp"
         app:boxCornerRadiusBottomStart="12dp"
         app:boxCornerRadiusTopEnd="12dp"

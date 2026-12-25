@@ -32,13 +32,30 @@
                     android:orientation="vertical"
                     android:padding="@dimen/khoang_lg">
 
-                    <ImageView
-                        android:id="@+id/ivQr"
-                        android:layout_width="@dimen/kich_thuoc_qr"
-                        android:layout_height="@dimen/kich_thuoc_qr"
-                        android:background="@color/nen_icon"
-                        android:contentDescription="@string/mo_ta_qr_chung"
-                        android:padding="@dimen/khoang_xs" />
+                    <TextView
+                        android:id="@+id/tvTieuDeTheQr"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginBottom="@dimen/khoang_sm"
+                        android:letterSpacing="0.06"
+                        android:text="@string/tieu_de_the_qr"
+                        android:textColor="@color/xanh_ocop"
+                        android:textSize="15sp"
+                        android:textStyle="bold" />
+
+                    <FrameLayout
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:background="@drawable/bg_qr_frame"
+                        android:padding="10dp">
+
+                        <ImageView
+                            android:id="@+id/ivQr"
+                            android:layout_width="@dimen/kich_thuoc_qr"
+                            android:layout_height="@dimen/kich_thuoc_qr"
+                            android:background="#FFFFFF"
+                            android:contentDescription="@string/mo_ta_qr_chung" />
+                    </FrameLayout>
 
                     <TextView
                         android:id="@+id/tvMaTruyXuat"
