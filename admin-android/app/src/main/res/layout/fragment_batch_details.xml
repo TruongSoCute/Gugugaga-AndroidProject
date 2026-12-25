@@ -32,13 +32,30 @@
                     android:orientation="vertical"
                     android:padding="@dimen/khoang_lg">
 
-                    <ImageView
-                        android:id="@+id/ivQr"
-                        android:layout_width="@dimen/kich_thuoc_qr"
-                        android:layout_height="@dimen/kich_thuoc_qr"
-                        android:background="@color/nen_icon"
-                        android:contentDescription="@string/mo_ta_qr_chung"
-                        android:padding="@dimen/khoang_xs" />
+                    <TextView
+                        android:id="@+id/tvTieuDeTheQr"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginBottom="@dimen/khoang_sm"
+                        android:letterSpacing="0.06"
+                        android:text="@string/tieu_de_the_qr"
+                        android:textColor="@color/xanh_ocop"
+                        android:textSize="15sp"
+                        android:textStyle="bold" />
+
+                    <FrameLayout
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:background="@drawable/bg_qr_frame"
+                        android:padding="10dp">
+
+                        <ImageView
+                            android:id="@+id/ivQr"
+                            android:layout_width="@dimen/kich_thuoc_qr"
+                            android:layout_height="@dimen/kich_thuoc_qr"
+                            android:background="#FFFFFF"
+                            android:contentDescription="@string/mo_ta_qr_chung" />
+                    </FrameLayout>
 
                     <TextView
                         android:id="@+id/tvMaTruyXuat"
@@ -55,25 +72,83 @@
                         android:textIsSelectable="true"
                         android:textSize="@dimen/chu_ma" />
 
-                    <TextView
-                        android:id="@+id/tvDuongDan"
-                        android:layout_width="wrap_content"
+                    <LinearLayout
+                        android:id="@+id/khungDuongDan"
+                        android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="@dimen/khoang_sm"
-                        android:gravity="center"
-                        android:textColor="@color/chu_phu"
-                        android:textIsSelectable="true"
-                        android:textSize="@dimen/chu_nho" />
+                        android:background="@drawable/bg_batch_code"
+                        android:clickable="true"
+                        android:focusable="true"
+                        android:foreground="?attr/selectableItemBackground"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal"
+                        android:paddingStart="12dp"
+                        android:paddingTop="8dp"
+                        android:paddingEnd="8dp"
+                        android:paddingBottom="8dp">
 
-                    <com.google.android.material.button.MaterialButton
-                        android:id="@+id/btnChiaSe"
-                        style="@style/NutPhuOcop"
-                        android:layout_width="wrap_content"
+                        <TextView
+                            android:id="@+id/tvDuongDan"
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:ellipsize="middle"
+                            android:maxLines="2"
+                            android:textColor="@color/chu_phu"
+                            android:textIsSelectable="true"
+                            android:textSize="@dimen/chu_nho" />
+
+                        <ImageButton
+                            android:id="@+id/btnSaoChepDuongDan"
+                            android:layout_width="36dp"
+                            android:layout_height="36dp"
+                            android:layout_marginStart="6dp"
+                            android:background="?attr/selectableItemBackgroundBorderless"
+                            android:contentDescription="@string/mo_ta_sao_chep_duong_dan"
+                            android:src="@drawable/ic_copy"
+                            app:tint="@color/chu_chinh" />
+                    </LinearLayout>
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="@dimen/khoang_md"
-                        android:text="@string/nut_chia_se"
-                        app:icon="@drawable/ic_share"
-                        app:iconSize="18dp" />
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal">
+
+                        <com.google.android.material.button.MaterialButton
+                            android:id="@+id/btnTaiAnhQr"
+                            style="@style/NutPhuOcop"
+                            android:layout_width="0dp"
+                            android:layout_height="48dp"
+                            android:layout_marginEnd="@dimen/khoang_xs"
+                            android:layout_weight="1"
+                            android:ellipsize="end"
+                            android:insetTop="0dp"
+                            android:insetBottom="0dp"
+                            android:maxLines="1"
+                            android:text="@string/nut_tai_anh_qr"
+                            app:icon="@drawable/ic_download"
+                            app:iconGravity="textStart"
+                            app:iconSize="18dp" />
+
+                        <com.google.android.material.button.MaterialButton
+                            android:id="@+id/btnChiaSe"
+                            style="@style/NutPhuOcop"
+                            android:layout_width="0dp"
+                            android:layout_height="48dp"
+                            android:layout_marginStart="@dimen/khoang_xs"
+                            android:layout_weight="1"
+                            android:ellipsize="end"
+                            android:insetTop="0dp"
+                            android:insetBottom="0dp"
+                            android:maxLines="1"
+                            android:text="@string/nut_chia_se"
+                            app:icon="@drawable/ic_share"
+                            app:iconGravity="textStart"
+                            app:iconSize="18dp" />
+                    </LinearLayout>
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
 

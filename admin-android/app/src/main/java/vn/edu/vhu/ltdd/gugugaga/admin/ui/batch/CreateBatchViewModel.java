@@ -122,6 +122,7 @@ public class CreateBatchViewModel extends BaseViewModel {
         });
     }
 
+    /** Tải ảnh hiện trường từ URI thiết bị, nén JPEG và nhận lại URL công khai qua {@link #anhDaTai}. */
     public void taiAnh(Uri uri) {
         if (uri == null || Boolean.TRUE.equals(dangTaiAnh.getValue())) return;
         anhDaTai.setValue(null);

@@ -32,6 +32,7 @@ public class AddStepViewModel extends BaseViewModel {
     public LiveData<String> getTrangThaiAnh() { return trangThaiAnh; }
     public LiveData<Event<String>> getAnhDaTai() { return anhDaTai; }
 
+    /** Tải ảnh bước truy xuất từ URI thiết bị lên máy chủ và phát sự kiện URL khi hoàn tất. */
     public void taiAnh(Uri uri) {
         if (uri == null || Boolean.TRUE.equals(dangTaiAnh.getValue())) return;
         dangTaiAnh.setValue(true);

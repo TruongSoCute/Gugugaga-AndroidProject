@@ -1,6 +1,10 @@
 package vn.edu.vhu.ltdd.gugugaga.admin.ui.batch;
 
 import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
+import android.text.Editable;
+import android.text.TextWatcher;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
@@ -13,7 +17,9 @@ import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.google.android.material.floatingactionbutton.ExtendedFloatingActionButton;
+import com.google.android.material.textfield.TextInputEditText;
 
+import java.util.Collections;
 import java.util.List;
 
 import vn.edu.vhu.ltdd.gugugaga.admin.R;
@@ -33,17 +39,25 @@ public class BatchListFragment extends Fragment {
     public static final String KET_QUA_CAP_NHAT = "cap_nhat_lo";
     /** Thông báo kèm kết quả (vd "Đã tạo lô ..."), hiện bằng Snackbar ở danh sách. */
     public static final String KEY_THONG_BAO = "thong_bao";
+    /** Đợi người dùng ngừng gõ 350ms rồi mới lọc để tránh xử lý liên tục từng phím bấm. */
+    private static final long DEBOUNCE_TIM_KIEM_MS = 350L;
+
+    private final Handler timKiemHandler = new Handler(Looper.getMainLooper());
+    private Runnable timKiemRunnable;
+    private String tuKhoaHienTai = "";
+    private List<ProductionBatch> danhSachGoc = Collections.emptyList();
 
     private BatchListViewModel viewModel;
     private BatchAdapter adapter;
     private RecyclerView rv;
     private StatePanel khung;
+    private TextInputEditText edtTimKiem;
 
     @Nullable
     @Override
     public View onCreateView(@NonNull LayoutInflater inflater, @Nullable ViewGroup container,
                              @Nullable Bundle savedInstanceState) {
-        return inflater.inflate(R.layout.fragment_list, container, false);
+        return inflater.inflate(R.layout.fragment_batch_list, container, false);
     }
 
     @Override
@@ -52,8 +66,7 @@ public class BatchListFragment extends Fragment {
         main.datTieuDe(R.string.tieu_de_lo);
         viewModel = new ViewModelProvider(this).get(BatchListViewModel.class);
 
-        // Danh sách lô không có bộ lọc trạng thái.
-        view.findViewById(R.id.khungLoc).setVisibility(View.GONE);
+        edtTimKiem = view.findViewById(R.id.edtTimKiemLo);
         ExtendedFloatingActionButton fab = view.findViewById(R.id.fabThem);
         fab.setText(R.string.nut_tao_lo);
         fab.setVisibility(View.VISIBLE);
@@ -69,6 +82,7 @@ public class BatchListFragment extends Fragment {
         rv.setAdapter(adapter);
         LoadMoreFooter.gan(this, view, rv, viewModel); // cuộn gần cuối thì tải trang sau
 
+        ganTimKiem();
         viewModel.getDanhSach().observe(getViewLifecycleOwner(), this::hienThi);
         ScreenLayout.quanSatChung(this, viewModel);
         getParentFragmentManager().setFragmentResultListener(KET_QUA_CAP_NHAT, getViewLifecycleOwner(), (k, b) -> {
@@ -79,8 +93,51 @@ public class BatchListFragment extends Fragment {
         viewModel.taiLanDau();
     }
 
+    @Override
+    public void onDestroyView() {
+        if (timKiemRunnable != null) timKiemHandler.removeCallbacks(timKiemRunnable);
+        super.onDestroyView();
+    }
+
+    private void ganTimKiem() {
+        timKiemRunnable = () -> {
+            if (!isAdded() || getView() == null) return;
+            String moi = edtTimKiem.getText() == null ? "" : edtTimKiem.getText().toString().trim();
+            tuKhoaHienTai = moi;
+            apDungLocVaHienThi();
+        };
+        if (edtTimKiem.getText() != null) {
+            tuKhoaHienTai = edtTimKiem.getText().toString().trim();
+        }
+        edtTimKiem.addTextChangedListener(new TextWatcher() {
+            @Override
+            public void beforeTextChanged(CharSequence s, int start, int count, int after) { }
+
+            @Override
+            public void onTextChanged(CharSequence s, int start, int before, int count) { }
+
+            @Override
+            public void afterTextChanged(Editable s) {
+                timKiemHandler.removeCallbacks(timKiemRunnable);
+                timKiemHandler.postDelayed(timKiemRunnable, DEBOUNCE_TIM_KIEM_MS);
+            }
+        });
+    }
+
     private void hienThi(UiState<List<ProductionBatch>> tt) {
-        if (tt.loai == UiState.Loai.THANH_CONG) adapter.capNhat(tt.duLieu);
+        if (tt.loai == UiState.Loai.THANH_CONG) {
+            danhSachGoc = tt.duLieu == null ? Collections.emptyList() : tt.duLieu;
+            apDungLocVaHienThi();
+            return;
+        }
+        khung.datChuTrong(R.string.trong_lo);
         khung.hien(tt, rv, tt.duLieu == null || tt.duLieu.isEmpty());
+    }
+
+    private void apDungLocVaHienThi() {
+        List<ProductionBatch> hien = BatchFilter.loc(danhSachGoc, tuKhoaHienTai);
+        adapter.capNhat(hien);
+        khung.datChuTrong(tuKhoaHienTai.isEmpty() ? R.string.trong_lo : R.string.khong_tim_thay_lo);
+        khung.hien(UiState.thanhCong(hien), rv, hien.isEmpty());
     }
 }

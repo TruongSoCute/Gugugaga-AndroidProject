@@ -67,7 +67,15 @@
     <string name="danh_sach_trong_chung">Không có dữ liệu.</string>
     <string name="nut_dong_y">Đồng ý</string>
     <string name="nut_them">Thêm</string>
-    <string name="nut_chia_se">Chia sẻ đường dẫn</string>
+    <string name="nut_chia_se">Chia sẻ</string>
+    <string name="mo_ta_sao_chep_duong_dan">Sao chép đường dẫn</string>
+    <string name="da_sao_chep_duong_dan">Đã sao chép đường dẫn</string>
+    <string name="nut_tai_anh_qr">Tải ảnh QR</string>
+    <string name="da_tai_anh_qr">Đã lưu ảnh QR: %1$s</string>
+    <string name="loi_tai_anh_qr">Không lưu được ảnh QR vào thiết bị.</string>
+    <string name="tieu_de_the_qr">OCOP GUGUGAGA</string>
+    <string name="nhan_id_lo">ID lô: #%1$d</string>
+    <string name="nhan_ma_truy_xuat_the">Mã: %1$s</string>
     <string name="nut_thu_hoi">Thu hồi duyệt</string>
     <string name="loi_khong_co_ung_dung">Máy không có ứng dụng phù hợp để mở.</string>
     <string name="loi_tai_anh">Không tải được ảnh.</string>
@@ -175,6 +183,8 @@
 
     <!-- Lô và QR -->
     <string name="trong_lo">Chưa có lô sản xuất nào.</string>
+    <string name="khong_tim_thay_lo">Không tìm thấy lô sản xuất phù hợp.</string>
+    <string name="hint_tim_kiem_lo">Tìm theo tên SP, mã lô, vùng…</string>
     <string name="nut_tao_lo">Tạo lô</string>
     <string name="nsx_hsd">NSX %1$s · HSD %2$s</string>
     <string name="ton_ngan">%1$d/%2$d</string>

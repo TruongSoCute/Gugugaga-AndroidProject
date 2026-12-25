@@ -297,11 +297,13 @@ public class CreateBatchFragment extends Fragment {
         anhRepo.tai(url, new ApiResult<android.graphics.Bitmap>() {
             @Override
             public void thanhCong(android.graphics.Bitmap anh) {
+                if (!isAdded() || getView() == null) return;
                 if (url.equals(chuoi(edtAnh))) ivXemTruocAnh.setImageBitmap(anh);
             }
 
             @Override
             public void loi(String thongDiep) {
+                if (!isAdded() || getView() == null) return;
                 if (url.equals(chuoi(edtAnh))) ivXemTruocAnh.setVisibility(View.GONE);
             }
 

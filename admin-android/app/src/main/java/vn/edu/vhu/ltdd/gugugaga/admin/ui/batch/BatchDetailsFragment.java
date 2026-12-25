@@ -1,6 +1,9 @@
 package vn.edu.vhu.ltdd.gugugaga.admin.ui.batch;
 
 import android.content.ActivityNotFoundException;
+import android.content.ClipData;
+import android.content.ClipboardManager;
+import android.content.Context;
 import android.content.Intent;
 import android.graphics.Bitmap;
 import android.os.Bundle;
@@ -42,7 +45,7 @@ public class BatchDetailsFragment extends Fragment {
     private TextView tvMa, tvDuongDan, tvTenSanPham, tvTrangThaiSanPham, tvNgay, tvSoLuong, tvVung,
             tvNguoiSanXuat, tvGhiChu, tvChuaCoBuoc;
     private LinearLayout dsBuoc;
-    private Button btnThemBuoc;
+    private Button btnThemBuoc, btnTaiAnhQr;
 
     public static BatchDetailsFragment newInstance(int id) {
         BatchDetailsFragment f = new BatchDetailsFragment();
@@ -81,6 +84,9 @@ public class BatchDetailsFragment extends Fragment {
                         b.getString(AddStepDialog.KEY_THOI_DIEM), b.getString(AddStepDialog.KEY_MO_TA),
                         b.getString(AddStepDialog.KEY_ANH_URL))));
         btnThemBuoc.setOnClickListener(v -> new AddStepDialog().show(getChildFragmentManager(), "them_buoc"));
+        btnTaiAnhQr.setOnClickListener(v -> taiAnhQr());
+        view.findViewById(R.id.btnSaoChepDuongDan).setOnClickListener(v -> saoChepDuongDan());
+        view.findViewById(R.id.khungDuongDan).setOnClickListener(v -> saoChepDuongDan());
         view.findViewById(R.id.btnChiaSe).setOnClickListener(v -> chiaSe());
 
         viewModel.batDau(requireArguments().getInt(ARG_ID));
@@ -102,6 +108,7 @@ public class BatchDetailsFragment extends Fragment {
         tvChuaCoBuoc = v.findViewById(R.id.tvChuaCoBuoc);
         dsBuoc = v.findViewById(R.id.dsBuoc);
         btnThemBuoc = v.findViewById(R.id.btnThemBuoc);
+        btnTaiAnhQr = v.findViewById(R.id.btnTaiAnhQr);
     }
 
     private void hienThi(UiState<ProductionBatch> tt) {
@@ -120,7 +127,9 @@ public class BatchDetailsFragment extends Fragment {
         StatusBadge.gan(tvTrangThaiSanPham, lo.trangThaiSanPham);
         tvNgay.setText(getString(R.string.nsx_hsd, Formatting.ngay(lo.ngaySanXuat), Formatting.ngay(lo.hanSuDung)));
         tvSoLuong.setText(getString(R.string.so_luong_con, lo.soLuongCon, lo.soLuong));
-        tvVung.setText(getString(R.string.vung_nguyen_lieu, lo.tenVung));
+        boolean coVung = lo.tenVung != null && !lo.tenVung.trim().isEmpty();
+        tvVung.setVisibility(coVung ? View.VISIBLE : View.GONE);
+        if (coVung) tvVung.setText(getString(R.string.vung_nguyen_lieu, lo.tenVung));
         tvNguoiSanXuat.setText(getString(R.string.nguoi_san_xuat, lo.nguoiSanXuat));
         boolean coGhiChu = lo.ghiChu != null && !lo.ghiChu.isEmpty();
         tvGhiChu.setVisibility(coGhiChu ? View.VISIBLE : View.GONE);
@@ -142,11 +151,49 @@ public class BatchDetailsFragment extends Fragment {
             ((TextView) v.findViewById(R.id.tvTenBuoc)).setText(b.tenBuoc);
             ((TextView) v.findViewById(R.id.tvThoiDiemBuoc)).setText(Formatting.thoiDiem(b.thoiDiem));
             TextView tvMoTa = v.findViewById(R.id.tvMoTaBuoc);
-            tvMoTa.setVisibility(b.moTa == null ? View.GONE : View.VISIBLE);
-            tvMoTa.setText(b.moTa);
+            boolean coMoTa = b.moTa != null && !b.moTa.trim().isEmpty();
+            tvMoTa.setVisibility(coMoTa ? View.VISIBLE : View.GONE);
+            tvMoTa.setText(coMoTa ? b.moTa.trim() : "");
             ScreenLayout.hienAnh(this, v.findViewById(R.id.ivAnhBuoc), b.anhUrl);
             dsBuoc.addView(v);
         }
+    }
+
+    /** Sao chép đường dẫn truy xuất của lô vào bộ nhớ tạm và báo kết quả. */
+    private void saoChepDuongDan() {
+        UiState<ProductionBatch> tt = viewModel.getChiTiet().getValue();
+        if (tt == null || tt.duLieu == null || tt.duLieu.duongDanTruyXuat == null) return;
+        ClipboardManager cb = (ClipboardManager) requireContext().getSystemService(Context.CLIPBOARD_SERVICE);
+        if (cb != null) {
+            cb.setPrimaryClip(ClipData.newPlainText(
+                    getString(R.string.mo_ta_sao_chep_duong_dan),
+                    tt.duLieu.duongDanTruyXuat));
+            ScreenLayout.baoSnackbar(this, getString(R.string.da_sao_chep_duong_dan));
+        }
+    }
+
+    /** Vẽ thẻ QR (QR, tên sản phẩm, ID lô, mã truy xuất) và lưu thành ảnh PNG trên máy. */
+    private void taiAnhQr() {
+        UiState<ProductionBatch> tt = viewModel.getChiTiet().getValue();
+        if (tt == null || tt.duLieu == null) return;
+        ProductionBatch lo = tt.duLieu;
+        android.content.Context appCtx = requireContext().getApplicationContext();
+        btnTaiAnhQr.setEnabled(false);
+        new Thread(() -> {
+            Bitmap theQr = BatchQrCard.taoAnhThe(appCtx, lo);
+            String tenTep = BatchQrCard.taoTenTep(lo.id, lo.maTruyXuat);
+            String duongDan = theQr == null ? null : BatchQrCard.luuVaoThietBi(appCtx, theQr, tenTep);
+            if (theQr != null) theQr.recycle();
+            new android.os.Handler(android.os.Looper.getMainLooper()).post(() -> {
+                if (!isAdded() || getView() == null) return;
+                btnTaiAnhQr.setEnabled(true);
+                if (duongDan != null) {
+                    ScreenLayout.baoSnackbar(this, getString(R.string.da_tai_anh_qr, duongDan));
+                } else {
+                    ScreenLayout.baoSnackbar(this, getString(R.string.loi_tai_anh_qr));
+                }
+            });
+        }).start();
     }
 
     /** Intent ngầm định ACTION_SEND bọc createChooser và try-catch (Lab A5). */

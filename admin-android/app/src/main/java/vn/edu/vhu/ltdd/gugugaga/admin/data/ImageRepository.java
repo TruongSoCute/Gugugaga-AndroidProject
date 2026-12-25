@@ -53,6 +53,7 @@ public class ImageRepository {
         this.app = ctx.getApplicationContext();
     }
 
+    /** Tải ảnh từ URL về dạng Bitmap thu nhỏ (tối đa {@value #CANH_TOI_DA} px) và lưu bộ nhớ đệm. */
     public void tai(String url, ApiResult<Bitmap> kq) {
         Bitmap daCo = DEM.get(url);
         if (daCo != null) {
@@ -94,6 +95,7 @@ public class ImageRepository {
         });
     }
 
+    /** Đọc ảnh từ URI thiết bị (tối đa 20 MB), thu nhỏ và nén JPEG 85 trước khi gửi lên {@code POST /tai-len/anh}. */
     public void taiLen(Uri uri, String mucDich, ApiResult<String> kq) {
         new Thread(() -> {
             byte[] duLieu;
