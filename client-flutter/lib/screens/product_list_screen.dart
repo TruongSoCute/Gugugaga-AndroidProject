@@ -17,6 +17,7 @@ import '../widgets/error_state.dart';
 import '../widgets/empty_state.dart';
 import '../widgets/dialogs.dart';
 import 'cart_screen.dart';
+import 'nem_chua_thanh_hoa_screen.dart';
 import 'region_map_screen.dart';
 import 'product_details_screen.dart';
 import 'require_login.dart';
@@ -255,12 +256,33 @@ class _ProductListScreenState extends State<ProductListScreen> {
     _taiSanPham();
   }
 
+  Future<void> _moNemChuaThanhHoa() async {
+    final tuKhoa = await Navigator.push<String>(
+      context,
+      MaterialPageRoute(builder: (_) => const NemChuaThanhHoaScreen()),
+    );
+    if (!mounted || tuKhoa == null || tuKhoa.isEmpty) return;
+    _henGioTim?.cancel();
+    setState(() => _tuKhoa = tuKhoa);
+    _taiSanPham();
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
         title: const Text('Đặc sản OCOP'),
         actions: [
+          Padding(
+            padding: const EdgeInsets.only(right: 8),
+            child: IconButton(
+              key: const Key('nutNemChuaThanhHoa'),
+              tooltip: 'Đặc sản 36: Nem chua Thanh Hóa',
+              style: IconButton.styleFrom(backgroundColor: OcopColors.nenThe, foregroundColor: OcopColors.xanhOcop),
+              icon: const Icon(Icons.restaurant_menu_rounded, size: 20),
+              onPressed: _moNemChuaThanhHoa,
+            ),
+          ),
           if (_vung.any((v) => v.coToaDo))
             Padding(
               padding: const EdgeInsets.only(right: 8),

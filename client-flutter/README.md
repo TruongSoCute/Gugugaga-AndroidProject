@@ -25,7 +25,8 @@ Cùng một app cho hai vai trò. Khách (`KHACH`) xem sản phẩm và truy xu�
 
 | Màn hình (file) | API | Ghi chú |
 | --- | --- | --- |
-| Sản phẩm (`product_list_screen.dart`) | `GET /vung-nguyen-lieu`, `GET /san-pham?vung=&hangSao=` | Lọc vùng, hạng sao; `ListView.builder`; chạm mở chi tiết |
+| Sản phẩm (`product_list_screen.dart`) | `GET /vung-nguyen-lieu`, `GET /san-pham?vung=&hangSao=` | Lọc vùng, hạng sao; `ListView.builder`; chạm mở chi tiết; lối vào Bản đồ vùng và Đặc sản 36 (Nem chua Thanh Hóa) |
+| Nem chua Thanh Hóa (`nem_chua_thanh_hoa_screen.dart`) | — | Màn hình thứ 36 giới thiệu đặc sản Nem chua xứ Thanh (OCOP 4 sao): nguyên liệu, quy trình 4 bước, chọn quy cách & ước tính giá, tìm nhanh trên sàn |
 | Chi tiết sản phẩm (`product_details_screen.dart`) | `GET /san-pham/:id`, `GET /danh-gia?sanPhamId=`, `PUT /gio-hang/:id`, `GET/PUT/DELETE /yeu-thich` | Nhà cung cấp, chứng nhận (chạm xem ảnh), đánh giá kèm ảnh; chọn số lượng, thêm vào giỏ (cộng dồn), yêu thích, phản ánh |
 | Nhà cung cấp (`suppliers_screen.dart`) | `GET /nha-cung-cap/:id`, `GET/PUT/DELETE /theo-doi` | Ảnh cơ sở, chứng nhận, sản phẩm, số người theo dõi, nút Theo dõi |
 | Truy xuất (`traceability_lookup_screen.dart`) + Quét QR (`qr_scanner_screen.dart`) | — | Quét bằng camera (`mobile_scanner`, trả mã về qua Navigator) hoặc nhập/dán mã; `Form` + `validator` |
